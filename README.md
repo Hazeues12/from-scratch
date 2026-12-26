@@ -18,5 +18,3 @@ A 3D cooking game where you own the place. Start in one tiny kitchen, cook by ha
 | `tests/` | checks that every file, link and picture is in place: `node --test tests/*.test.mjs` |
 
 There is nothing to build or install. Open it through any web server. GitHub Pages serves `main`, so a push there goes live in about a minute.
-
-`app.js`, `engine.mjs`, `styles.css`, `assets/`, `game/release.json` and `tests/engine.test.mjs` belong to an earlier placeholder page. The website no longer uses them.
