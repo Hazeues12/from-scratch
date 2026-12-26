@@ -1,2 +1,10 @@
-# Full game integration
-This directory is reserved for Claude's tested production web export. It is intentionally empty of production game code. To integrate, copy the complete browser build here with relative asset URLs and an index.html, verify iPhone touch controls, loading, saves, and performance, then set release.json to {"ready":true,"kind":"full-3d-game"}. The website will verify that game/index.html is available before showing Play full game. Keep game files and site files separate. Never commit credentials or private saves. The website's independent kitchen preview is not the Three.js production game.
+# The full game
+
+The browser build of From Scratch, in plain JavaScript with Three.js. Open `index.html` through any web server. There is nothing to compile.
+
+- Every URL is relative, so it works from any folder.
+- `sw.js` lists the files kept for offline play. A new file has to be added there and in `index.html`, and the cache name at the top goes up by one with each release.
+- Progress is saved in the browser under `from-scratch-save-1`. Older saves must keep loading.
+- Three.js is MIT licensed (`vendor/three-LICENSE.txt`). The fonts are under the Open Font License (`fonts/LICENSE.txt`).
+
+Never commit credentials or private saves.
