@@ -189,7 +189,7 @@ const priceAt = (s, r) => Math.round(r.price * spot(s).price * TOWN.typeOf(s).pr
 function newGame({ name, cuisines, color, home = 'newyork', type = 'restaurant', seed = Date.now() }) {
   const recipes = D.STARTERS.filter(r => cuisines.includes(r.cuisine)).map(r => ({ ...r, comps: r.comps.map(c => ({ ...c })), price: analyse(r).fair }));
   return {
-    v: 1, folk: 1, name: text(name, 28) || 'From Scratch', cuisines, day: 1, cash: 120, tab: 0, rep: 10, seed,
+    v: 1, folk: 1, guided: 1, name: text(name, 28) || 'From Scratch', cuisines, day: 1, cash: 120, tab: 0, rep: 10, seed,
     recipes, custom: {}, menu: recipes.slice(0, 3).map(r => r.id), pantry: {}, fresh: {}, me: LIFE.newMe(seed), loan: null, partners: [], ask: null,
     regulars: {}, crew: [], candidates: null, place: 'home', home: has(D.CITIES, home) ? home : 'newyork', away: {}, chapter: 0, mastery: { prep: 0, cook: 0, season: 0, plate: 0 }, owned: [],
     room: { wall: '#ffd9a0', wall2: '#ffc878', pattern: 'plain', floor: 'boards', floorColor: '#a8623a', sign: color || '#e2452e', counter: '#7a2e4d', uniform: '#ffffff', music: 'soul', items: [['table', -2.7, -2.7, '#c8743c'], ['stool', -3.5, -2.4, '#e2452e'], ['stool', -1.95, -2.9, '#e2452e']].map(([type, x, y, c]) => ({ type, x, y, color: c, size: 1, turn: 0 })) },
@@ -198,6 +198,8 @@ function newGame({ name, cuisines, color, home = 'newyork', type = 'restaurant',
   };
 }
 
+// the big equipment waits until the block is yours
+const forSale = (s, u) => !s.owned.includes(u.id) && !(u.late && !s.chapter), canBuy = (s, u) => forSale(s, u) && (!u.needs || s.owned.includes(u.needs));
 const menuSlots = s => 3 + ['menu4','menu5','menu6'].filter(u => s.owned.includes(u)).length;
 const burners = s => Math.max(1, 1 + ['burner2','burner3'].filter(u => s.owned.includes(u)).length - (UPKEEP.down(s, 'stove') ? 1 : 0));
 const finished = (s, effect) => s.place === 'home' && D.REGULARS.some(r => r.effect === effect && s.regulars[r.id]?.done);
@@ -205,7 +207,7 @@ const level = xp => xp >= 30 ? 3 : xp >= 15 ? 2 : xp >= 5 ? 1 : 0;
 const ambience = s => clamp(s.room.items.length * 1.1, 0, 12) + (s.room.music !== 'off' ? 1 : 0);
 const rent = s => Math.round(((s.place === 'home' ? 16 + Math.min(24, Math.floor(Math.max(0, s.rep - 15) * .34)) : spot(s).rent) + s.biz.size * 6) * TOWN.typeOf(s).rent * CITY.rent(s));
 const seats = s => 7 + (s.owned.includes('seats1') ? 3 : 0) + (s.owned.includes('seats2') ? 4 : 0) + s.biz.size * 3;
-const guestCount = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s)) * TOWN.draw(s).all * LIFE.crowdMult(s)));
+const guestCount = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s)) * TOWN.draw(s).all * LIFE.crowdMult(s)));
 const portions = (s, r) => r.comps.length ? Math.min(...r.comps.map(c => s.pantry[c.ing] || 0)) : 0;
 const menuRecipes = s => s.menu.map(id => s.recipes.find(r => r.id === id)).filter(Boolean);
 const patienceFor = (s, who) => (82 + ambience(s) * 1.5 + (finished(s, 'patience') ? 18 : 0)) * TOWN.typeOf(s).patience * (worker(s, 'server') ? 1.2 : 1) * (who ? TOWN.WHO[who].patience : 1) * LIFE.linger(s);
@@ -222,19 +224,19 @@ function shoppingList(s) {
   return { need, cost: round2(cost) };
 }
 // Fresh food is worth buying close to when you cook it. Freshness runs from 100 down to the bin.
-const FADE = { sea: 44, meat: 32, dairy: 24, veg: 25, fruit: 24, egg: 12 }, hasFridge = s => s.owned.includes('fridge') && !UPKEEP.down(s, 'fridge');
+const FADE = { sea: 44, meat: 32, dairy: 24, veg: 25, fruit: 24, egg: 12 }, hasFridge = s => s.owned.includes('fridge') && !UPKEEP.down(s, 'fridge'), chill = s => !hasFridge(s) ? 1 : s.owned.includes('walkin') ? .22 : .35;
 const freshness = (s, id) => { const i = ing(id, s.custom); return i && FADE[i.kind] ? s.fresh?.[id] ?? 75 : 100; };
-const nightsLeft = (s, id) => { const i = ing(id, s.custom), f = i && FADE[i.kind]; return f ? Math.max(1, Math.ceil((freshness(s, id) - 15) / (f * (hasFridge(s) ? .35 : 1)))) : 99; };
+const nightsLeft = (s, id) => { const i = ing(id, s.custom), f = i && FADE[i.kind]; return f ? Math.max(1, Math.ceil((freshness(s, id) - 15) / (f * chill(s)))) : 99; };
 const freshOf = (s, ids) => { const p = ids.filter(id => FADE[ing(id, s.custom)?.kind]); return p.length ? p.reduce((a, id) => a + freshness(s, id), 0) / p.length : 100; };
-function fade(s) { let waste = 0; s.fresh ||= {}; for (const id in s.pantry) { const i = ing(id, s.custom), f = i && FADE[i.kind]; if (!f || !(s.pantry[id] > 0)) { delete s.fresh[id]; continue; } const now = freshness(s, id) - f * (hasFridge(s) ? .35 : 1); if (now <= 15) { waste += s.pantry[id] * i.price; delete s.pantry[id]; delete s.fresh[id]; } else s.fresh[id] = Math.round(now); } return round2(waste); }
+function fade(s) { let waste = 0; s.fresh ||= {}; for (const id in s.pantry) { const i = ing(id, s.custom), f = i && FADE[i.kind]; if (!f || !(s.pantry[id] > 0)) { delete s.fresh[id]; continue; } const now = freshness(s, id) - f * chill(s); if (now <= 15) { waste += s.pantry[id] * i.price; delete s.pantry[id]; delete s.fresh[id]; } else s.fresh[id] = Math.round(now); } return round2(waste); }
 // the closest thing in the kitchen when something has run out
 function swapFor(s, id, used) { const a = ing(id, s.custom); if (!a) return null; let best = null, bd = 6.5; for (const k in s.pantry) { const b = ing(k, s.custom); if (!b || !(s.pantry[k] > 0) || k === id || used.includes(k) || b.kind !== a.kind) continue; const d = a.taste.reduce((x, v, j) => x + Math.abs(v - b.taste[j]), 0) + (a.shape === b.shape ? 0 : 1); if (d < bd) { bd = d; best = b; } } return best; }
 const HERBS = ['cilantro', 'basil', 'mint', 'scallion', 'parsley', 'chili'].filter(k => has(D.ING, k));
 function buy(s, id, qty, src = 'corner') {
   const i = ing(id, s.custom); if (!i || qty <= 0 || !TOWN.openNow(s, src) || !TOWN.sells(s, i, src)) return 0;
   const each = TOWN.priceOf(s, i, src), n = Math.min(qty, Math.floor((s.cash + 1e-6) / each)); if (n <= 0) return 0;
-  if (n < (TOWN.SOURCES[src].each || 1)) return 0; const had = s.pantry[id] || 0; if (FADE[i.kind]) { const f = freshness(s, id); (s.fresh ||= {})[id] = Math.round((had * f + n * TOWN.SOURCES[src].fresh) / (had + n)); }
-  s.cash = round2(s.cash - n * each); s.pantry[id] = had + n; s.spent = round2((s.spent || 0) + n * each);
+  if (n < (TOWN.SOURCES[src].each || 1)) return 0; const had = s.pantry[id] || 0; if (FADE[i.kind]) { const f = freshness(s, id); (s.fresh ||= {})[id] = Math.round((had * f + n * STORY.fresher(s, i, TOWN.SOURCES[src].fresh)) / (had + n)); }
+  s.cash = round2(s.cash - n * each); s.pantry[id] = had + n; s.spent = round2((s.spent || 0) + n * each); STORY.bought(s, i, n * each);
   return n;
 }
 // Buys whole portions of each dish in turn, so a short budget still leaves something cookable.
@@ -386,13 +388,16 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], b = branches.find(b => b.id === id); news.push(...TOWN.crewNight(s, p, { sat: b ? b.sat : sat || 60, name: spot(s, id).name }, r)); }
   for (const id of placeIds(s)) { const b = branches.find(b => b.id === id); news.push(...LIFE.goalNight(s, id === s.place ? s : s.away[id], { sat: b ? b.sat : sat })); }
   const tonight = LIFE.planNight(s, r); news.unshift(...CITY.night(s, own ? [] : served), ...tonight.news); LIFE.workNight(s, { plates: own ? 0 : plates, lost: log.filter(g => g.lost && !g.balk).length, sat, off: !!off });
+  news.unshift(...STORY.night(s)); delete s.night;
   let fine = 0; if (s.day > 8 && s.day % 10 === 8) for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], v = TOWN.inspect(s, p, id === 'home' ? s.name : spot(s, id).name); fine += v.fine; if (v.fine) p.rep = Math.max(0, p.rep - 3); if (id === s.place || v.fine) news.push(v.text); }
   const pours = BRAND.tapNight(s, s, own ? own.guests : plates), label = BRAND.night(s, r); news.push(...label.news);
   if (s.day > 1) for (const area of new Set(placeIds(s).map(TOWN.areaOf))) { const n = TOWN.rivalNight(s, area, r); if (area === TOWN.areaOf(s.place)) news.push(...n); }
   if (!own && served.length) TOWN.review(s, log, r); TOWN.poach(s, r);
   const groceries = s.spent || 0, bills = round2((s.bills || 0) + fine); s.spent = 0; s.bills = 0;
   const shift = s.shift || 0; delete s.shift; const utilities = round2(utility(own ? own.guests : plates, s) + (LIFE.hotFridge(s) ? 2 : 0));
-  const before = round2(sales + tips + shelf + shift + tonight.cash + pours.cash + label.cash - cost - wages - utilities - groceries - bills + others + royalty), extra = [...(tonight.cash ? [[tonight.label, tonight.cash]] : []), ...(pours.cash ? [[`${pours.n} drinks. Best seller, ${pours.top}`, pours.cash]] : []), ...(label.cash ? [[label.sold ? `${label.sold} ${s.brand.name} products sold to shops` : `${s.brand.name}, running cost`, label.cash]] : []), ...LIFE.dues(s, before)], more = round2(extra.reduce((a, x) => a + x[1], 0));
+  // what the people who stayed ordered after dinner, and anything else that turned up tonight
+  const sat2 = log.filter(g => g.tab > 0), tabs = round2(sat2.reduce((a, g) => a + g.tab, 0)), purse = STORY.takings(s), found = round2(purse.reduce((a, x) => a + x[1], 0));
+  const before = round2(sales + tips + shelf + shift + tabs + found + tonight.cash + pours.cash + label.cash - cost - wages - utilities - groceries - bills + others + royalty), extra = [...(tabs ? [[`Coffee and dessert, ${sat2.length} table${sat2.length === 1 ? '' : 's'}`, tabs]] : []), ...purse, ...(tonight.cash ? [[tonight.label, tonight.cash]] : []), ...(pours.cash ? [[`${pours.n} drinks. Best seller, ${pours.top}`, pours.cash]] : []), ...(label.cash ? [[label.sold ? `${label.sold} ${s.brand.name} products sold to shops` : `${s.brand.name}, running cost`, label.cash]] : []), ...LIFE.dues(s, before)], more = round2(extra.reduce((a, x) => a + x[1], 0));
   s.cash = round2(s.cash + sales + tips + shelf + shift - cost - wages - utilities + others + royalty - fine + more);
   const profit = round2(sales + tips + shelf + shift - cost - wages - utilities - groceries - bills + more), total = round2(profit + others + royalty); s.best = Math.max(s.best || 0, total);
   let repaid = 0; if (s.tab > 0 && total > 0) { repaid = round2(Math.min(s.tab, total * .25, Math.max(0, s.cash - 30))); s.tab = round2(s.tab - repaid); s.cash = round2(s.cash - repaid); }
@@ -415,10 +420,10 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   for (const b of branches) if (!b.open || b.sat < 60) tipsOut.push(`${b.name}: ${b.why}`);
   if (own) tipsOut.unshift(own.why); else if (served.length && LIFE.route(s).steps > 18) tipsOut.push('You spent the night walking. Move the stations closer together under Store, Kitchen.');
   if (!own && LIFE.form(s) < -.3) tipsOut.unshift('You are worn out, and it shows on the plates. Get an early night, or let a manager take one.');
-  const full = log.filter(g => g.stay === 'full').length; if (full) tipsOut.push(`${full} guest${full > 1 ? 's' : ''} wanted to sit down but every seat was taken. Another table would help.`);
+  const full = log.filter(g => g.stay === 'full').length; if (full) tipsOut.push(`${full} guest${full > 1 ? 's' : ''} wanted to sit down but every seat was taken. They would have ordered dessert. Another table would help.`);
   if (!tipsOut.length) tipsOut.push('A clean night. Nothing held you back.');
   const by = {}; served.forEach(g => (by[g.dish] ||= []).push(g.sat)); const best = Object.entries(by).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]).sort((a, b) => b[1] - a[1])[0];
-  const report = { day: s.day, sales, tips, shelf, sold: sh.sold, shelfTop: sh.top, bills, royalty, units: fr.units, rent: cost, wages, groceries, utilities, shift, supper, extra, waste, profit, repaid, loan, total, others, branches, off: !!off, cleared: log.filter(g => g.ate === 'all').length, pushed: log.filter(g => g.ate === 'left').length, ate: log.filter(g => ['regular', 'lunch', 'tired', 'cozy'].includes(g.stay)).length, served: own ? own.guests : plates, lost, avg: sat, best, news: news.slice(0, 5), holiday: now.hol?.name || '', place: me.name, tipsOut: tipsOut.slice(0, 3) };
+  const report = { day: s.day, sales, tips, shelf, sold: sh.sold, shelfTop: sh.top, bills, royalty, units: fr.units, rent: cost, wages, groceries, utilities, shift, supper, extra, waste, profit, repaid, loan, total, others, branches, off: !!off, cleared: log.filter(g => g.ate === 'all').length, pushed: log.filter(g => g.ate === 'left').length, ate: log.filter(g => ['regular', 'lunch', 'tired', 'cozy'].includes(g.stay)).length, served: own ? own.guests : plates, lost, avg: sat, best, news: news.slice(0, 6), holiday: now.hol?.name || '', place: me.name, tipsOut: tipsOut.slice(0, 3) };
   s.news = [...news.map(t => ({ day: s.day, t })), ...(s.news || [])].slice(0, 24);
   s.history.push({ day: s.day, profit, total, avg: report.avg, rep: Math.round(s.rep) }); if (s.history.length > 60) s.history.shift();
   s.day++; s.candidates = null; for (const id in s.away) s.away[id].candidates = null;
@@ -495,10 +500,10 @@ function checkSave(s) {
     if (!has(D.CITIES, s.home)) s.home = 'newyork'; s.chapter = clamp(Math.floor(s.chapter ?? (s.won ? 1 : 0)) || 0, 0, CHAPTERS.length);
     const away = s.away && typeof s.away === 'object' ? s.away : {}; s.away = {}; if (!spot(s, s.place ||= 'home')) s.place = 'home';
     for (const id of Object.keys(away)) { const p = away[id]; if (id !== s.place && spot(s, id) && p && Number.isFinite(p.rep) && p.room && Array.isArray(p.room.items)) s.away[id] = { rep: p.rep, room: p.room, owned: Array.isArray(p.owned) ? p.owned : [], menu: book(p.menu), pantry: p.pantry || {}, fresh: p.fresh && typeof p.fresh === 'object' ? p.fresh : {}, crew: team(p.crew), candidates: null, biz: TOWN.fixBiz(p.biz) }; }
-    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); s.recipes.forEach(fixLook);
+    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); s.recipes.forEach(fixLook);
     return s.recipes.length ? s : null;
   } catch { return null; }
 }
 
-globalThis.ENGINE = { freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
+globalThis.ENGINE = { freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
 })();

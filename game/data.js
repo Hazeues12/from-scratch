@@ -223,7 +223,9 @@ const UPGRADES = [
   ['menu6', 'Chalkboard wall', 300, 'Room for a sixth dish.', 'menu5'],
   ['breakroom', 'Break room', 160, 'Space for a crew of five instead of two.'],
   ['phone', 'Phone and paper bags', 65, 'Delivery drivers start coming by. Two more plates a night, no seat needed.'], ['restroom', 'A proper restroom', 140, 'Guests stay longer when they can. Families notice.'], ['drive', 'Walk-up window', 340, 'Serve the sidewalk too. Two more plates a night.', 'phone'],
-].map(([id, name, cost, text, needs]) => ({ id, name, cost, text, needs }));
+  ['espresso', 'Espresso machine', 420, 'People who eat in stay for a coffee. They nearly double what they spend after dinner.', undefined, 1], ['pantryroom', 'Dry pantry', 340, 'Shelves to the ceiling. Your kitchen holds 160 more.', 'fridge', 1],
+  ['dessertcase', 'Lit dessert case', 960, 'Nobody walks past it. Guests who eat in order half as much again.', 'espresso', 1], ['walkin', 'Walk-in cooler', 1250, 'Your kitchen holds 260 more, and fresh food keeps better.', 'pantryroom', 1],
+].map(([id, name, cost, text, needs, late]) => ({ id, name, cost, text, needs, late: !!late }));
 
 const DECOR = [
   ['plant', 'Potted plant', 12, '#3f8f45'], ['lantern', 'Paper lantern', 10, '#ff5a3c'], ['frame', 'Framed picture', 8, '#2f7fd1'],

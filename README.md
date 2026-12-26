@@ -7,7 +7,7 @@ A 3D cooking game where you own the place. Start in one tiny kitchen, cook by ha
 - 33 kinds of business in 20 cities
 - 608 ingredients, 390 real recipes from 150 places, 133 drinks, and any dish you can invent
 - Guests and crew with names, backgrounds, moods and conversations
-- Free, no account, no ads. Saves on your device and works offline after the first visit
+- Free, no account, no ads. Saves on your device after every guest, keeps three restaurants, makes backup files, and works offline after the first visit
 
 ## What is here
 

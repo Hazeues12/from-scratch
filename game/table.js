@@ -22,6 +22,10 @@ function choose(s, g, sat, free, hour = 18, right = false) {
   if (luck(g.seed) < comfort(s) + (TOGETHER.has(g.who) ? .25 : 0)) return stay('cozy', 'Eating in. They like it here.', TOGETHER.has(g.who) ? 'chat' : 'cozy');
   return out('togo', 'Took it to go. A cozier room would tempt them to stay.');
 }
+// ---------- what they order once they are sitting down: coffee, something sweet, one more for the road ----------
+// Tired people want coffee. People who came to talk want everything. Nobody orders dessert after a bad plate.
+const AFTER = { lunch: .5, tired: 1.5, regular: 1.6, cozy: 2, chat: 2.6, sent: 0 };
+function tab(s, g, stay, sat, plates = 1) { if (!stay?.in || sat < 55) return 0; const own = s.owned || [], x = AFTER[stay.manner] || 0; return Math.round(x * plates * (.55 + (sat - 55) / 100) * (.75 + luck((g.seed || 7) + s.day) * .5) * (own.includes('espresso') ? 1.7 : 1) * (own.includes('dessertcase') ? 1.5 : 1) * 4) / 4; }
 // ---------- how the food feels, bite by bite ----------
 // What went wrong most, in the words a guest would use.
 function fault(m = {}, want = 'normal') {
@@ -56,5 +60,5 @@ function sky(hour, season, weather) {
   const g = GRAY[weather]; if (g) { const base = blend('#0c0d20', g[0], clamp((light - .25) / .75, 0, 1)); colors = colors.map(c => blend(c, base, g[1])); light *= g[2]; }
   return { colors, light, night: clamp((.8 - light) / .4, 0, 1), sunset: SUNSET[season], up: clamp(-x / 6, -1, 1) };
 }
-globalThis.TABLE = { sky, OPEN, CLOSE, hourOf, clock, MANNER, comfort, choose, feel, faceAt, fault, toolFor, bite };
+globalThis.TABLE = { sky, OPEN, CLOSE, hourOf, clock, MANNER, comfort, choose, tab, feel, faceAt, fault, toolFor, bite };
 })();

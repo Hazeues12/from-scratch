@@ -720,6 +720,10 @@ menu6|Chalkboard menus are practical: when the fish runs out, you wipe it off.
 stove|Cast iron is slow to heat and slow to cool. That is why it stays hot when cold meat lands on it.
 garden|Pinch basil just above a pair of leaves and two stems grow where there was one.
 breakroom|Restaurant crews eat together before the doors open. They call it family meal.
+espresso|Angelo Moriondo of Turin patented a steam-driven coffee machine in 1884, years before anyone said espresso.
+pantryroom|Pantry comes from the Latin panis, bread. It began as the room where the bread was kept.
+dessertcase|Dessert comes from the French desservir, to clear the table. It is what arrives once everything else is gone.
+walkin|Before cooling machines, ice was cut from frozen lakes and shipped. A cargo from Boston reached Calcutta in 1833.
 restroom|People paid a penny to use the flushing toilets at the Great Exhibition of 1851. More than 800,000 did.
 drive|Florence has small wine windows cut into its palaces. They have served customers in the street since the 1600s.
 lantern|Paper lanterns were being made in China about two thousand years ago.

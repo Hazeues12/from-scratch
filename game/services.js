@@ -18,12 +18,34 @@ const SONGS = { soul: [560, [[196, 247, 294, 370], [165, 196, 247, 294], [220, 2
 function play(id) { if (id === song) return; song = id; clearInterval(timer); step = 0; const s = SONGS[id]; if (!s) return; timer = setInterval(() => { if (!ctx || !on || document.hidden || ctx.state !== 'running') return; const t = ctx.currentTime + .03, bar = s[1][Math.floor(step / 8) % 4], k = step % 8; if (k % 4 === 0) tone(bar[0] / 2, t, .55, 'sine', .5, music); if (id === 'soul' || id === 'night') { if (k === 0) bar.forEach((f, i) => tone(f, t + i * .02, 1.9, s[2], .13, music)); if ([3, 5, 6].includes(k)) tone(bar[(step * 5) % bar.length] * 2, t, .5, 'sine', .11, music); } else if (k % 2) bar.forEach(f => tone(f * 1, t, .16, s[2], .13, music)); if (id === 'bounce' && [0, 3, 6].includes(k)) tone(bar[(step * 3) % bar.length] * 2, t, .2, 'triangle', .16, music); step++; }, s[0] / 2); }
 
 // ---------- saving: this device, plus a second copy wherever the host offers one ----------
-const KEY = 'from-scratch-save-1'; let doc = null, cloud = null, busy = false, queued = null;
-const local = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, v); return true; } catch { return false; } } };
+// Three restaurants, each with its own place on the device. The first keeps the name it always had, so old saves are found.
+// Beside each one is yesterday's copy, used only if today's will not load.
+const KEY = 'from-scratch-save-', SLOTS = [1, 2, 3]; let doc = null, cloud = null, busy = false, queued = null, failed = false;
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, parse = t => { try { return JSON.parse(t); } catch { return null; } };
+let slot = SLOTS.includes(+get('from-scratch-slot')) ? +get('from-scratch-slot') : 1;
+const local = n => ENGINE.checkSave(parse(get(KEY + n))) || ENGINE.checkSave(parse(get('from-scratch-old-' + n)));
 async function push() { if (!doc || busy || !queued) return; busy = true; const v = queued; queued = null; try { await doc.set(v); } catch { } busy = false; if (queued) push(); }
-function save(s) { s.savedAt = Date.now(); const v = JSON.stringify(s); local.set(v); queued = { json: v, savedAt: s.savedAt }; push(); }
-const load = () => { const a = ENGINE.checkSave(local.get()), b = ENGINE.checkSave(cloud); return a && b ? (b.savedAt > a.savedAt ? b : a) : a || b; };
+// true when it is safely on the device
+function save(s) {
+  s.savedAt = Date.now(); const v = JSON.stringify(s), was = get(KEY + slot), day = was && /"day":(\d+)/.exec(was)?.[1]; if (day && +day < s.day) put('from-scratch-old-' + slot, was);
+  let ok = put(KEY + slot, v); if (!ok) { try { localStorage.removeItem('from-scratch-old-' + slot); } catch {} ok = put(KEY + slot, v); } if (slot === 1) { queued = { json: v, savedAt: s.savedAt }; push(); } if (ok && !failed) keep(); failed = !ok; return ok;
+}
+// ask the browser not to clear this site when it runs short of room
+let asked = false; const keep = () => { if (asked) return; asked = true; try { navigator.storage?.persist?.().catch(() => {}); } catch {} };
+const load = (n = slot) => { const a = local(n), b = n === 1 ? ENGINE.checkSave(cloud) : null; return a && b ? (b.savedAt > a.savedAt ? b : a) : a || b; };
+const use = n => { if (SLOTS.includes(+n)) { slot = +n; put('from-scratch-slot', String(slot)); } };
+const slots = () => SLOTS.map(n => ({ n, s: load(n) })), erase = n => { for (const k of [KEY, 'from-scratch-old-']) try { localStorage.removeItem(k + n); } catch {} if (n === 1) { cloud = null; queued = { json: 'null', savedAt: Date.now() }; push(); } };
+// A backup is the save with a label on it. Coming back in, every word is scrubbed: a file can come from anybody.
+const pack = s => JSON.stringify({ game: 'from-scratch', at: Date.now(), save: s });
+const scrub = (v, deep = 0) => { if (deep > 14) return null; if (typeof v === 'string') return v.replace(/[<>"`\u0000-\u001f]/g, '').slice(0, 600); if (Array.isArray(v)) return v.slice(0, 5000).map(x => scrub(x, deep + 1)); if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 5000)) if (/^[\w~.:|\- ’']{1,80}$/.test(k) && !['__proto__', 'constructor', 'prototype'].includes(k)) o[k] = scrub(v[k], deep + 1); return o; } return typeof v === 'number' || typeof v === 'boolean' ? v : null; };
+const unpack = text => { if (typeof text !== 'string' || text.length > 4e6) return null; const v = parse(text.trim()); return v?.game === 'from-scratch' && v.save ? ENGINE.checkSave(scrub(v.save)) : null; };
+// hand the file to the phone's share sheet, or download it. Says how it went.
+async function backup(s) {
+  const name = `From Scratch, ${s.name.replace(/[^\p{L}\p{N} ]/gu, '')}, day ${s.day}.json`, file = new File([pack(s)], name, { type: 'application/json' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file], title: 'From Scratch backup' }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'stopped'; }
+  try { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); return 'saved'; } catch { return 'failed'; }
+}
 const ready = (async () => { try { const d = await globalThis.HOST?.cloud?.(); if (!d) return; const snap = await d.get(); if (snap.exists) try { cloud = JSON.parse(snap.data().json); } catch {} doc = d; push(); dispatchEvent(new Event('cloud-ready')); } catch {} })();
 
-globalThis.SERVICES = { wake, fx, stove, play, mute(v) { on = !v; if (master) master.gain.value = on ? .5 : 0; }, save, load, ready };
+globalThis.SERVICES = { wake, fx, stove, play, mute(v) { on = !v; if (master) master.gain.value = on ? .5 : 0; }, save, load, ready, slots, use, erase, pack, unpack, backup, get slot() { return slot; } };
 })();

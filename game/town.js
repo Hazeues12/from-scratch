@@ -55,7 +55,7 @@ Onions are piled to the ceiling at the depot.|onion|.55
 A shipping strike has rice running low.|rice|1.7`.split('\n').map(l => { const [text, what, x] = l.split('|'); return { text, what, x: +x }; });
 const event = (s, day = s.day) => { const b = Math.floor((day - 1) / 7), d = (day - 1) % 7, r = rnd('event', s.seed, b); if (b < 1 || d < 1 || d > 5 || r() < .3) return null; const fits = EVENTS.filter(e => e.text.includes('snow') ? today(s, day).sid === 'wi' : true); return { ...pick(fits, r), left: 6 - d }; };
 const hitBy = (e, i) => !!e && (e.what[0] === '~' ? e.what.slice(1) === i.kind : e.what.split(' ').some(w => new RegExp('\\b' + w + '(e?s)?\\b', 'i').test(i.name)));
-const priceOf = (s, i, src = 'corner') => { const e = event(s), x = SOURCES[src].x * (hitBy(e, i) ? e.x : 1) * CITY.cheap(s, i); return Math.max(.05, Math.round(basePrice(s, i) * x * 20) / 20); };
+const priceOf = (s, i, src = 'corner') => { const e = event(s), x = SOURCES[src].x * (hitBy(e, i) ? e.x : 1) * CITY.cheap(s, i) * STORY.off(s, i); return Math.max(.05, Math.round(basePrice(s, i) * x * 20) / 20); };
 const basePrice = (s, i) => { if (i.own || !i.from) return i.price; const t = today(s), sea = !i.season ? 1 : i.season === t.sid ? .8 : 1.15; return Math.max(.1, Math.round(i.price * sea * (.94 + rnd('price', s.seed, i.id, Math.floor(s.day / 3))() * .12) * 20) / 20); };
 
 // ---------- what kind of shop is it? ----------
