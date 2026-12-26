@@ -1,18 +1,22 @@
 # From Scratch
 
-An original restaurant and cooking management game, designed for browser play on phones, desktops and tablets.
+A 3D cooking game where you own the place. Start in one tiny kitchen, cook by hand, win over the neighborhood, and open across America.
 
-**Website:** https://hazeues12.github.io/from-scratch/
+**Play it:** https://hazeues12.github.io/from-scratch/
 
-This repository holds the website, a small kitchen preview on the home page, and the full 3D game in `game/`. The game runs entirely in the browser with no server, account or outside requests, saves on the device, and keeps working offline after the first visit. The preview is separate and keeps its own progress.
+- 33 kinds of business in 20 cities
+- 608 ingredients, 390 real recipes from 150 places, 133 drinks, and any dish you can invent
+- Guests and crew with names, backgrounds, moods and conversations
+- Free, no account, no ads. Saves on your device and works offline after the first visit
 
-## Website deployment
-The GitHub Pages publish directory is the repository root. All site files are static, require no secrets or build tooling, and use relative paths. Source is contained in the root. Open `index.html` using a local static web server. Test the engine with `node --test tests/*.test.mjs`.
+## What is here
 
-## Update the full game
-1. Place the **tested** browser export in `game/`, including `game/index.html` and its assets, using relative URLs.
-2. Test loading, saves, performance, touch controls and actual gameplay.
-3. Set `game/release.json` to `{"ready":true,"kind":"full-3d-game"}`. The page's play buttons link straight to the game.
-4. Commit and deploy through GitHub Pages. Keep the website and preview intact unless intentionally changing them.
+| Folder | What it holds |
+|---|---|
+| `index.html`, `site.css`, `site.js`, `art/`, `fonts/` | the website |
+| `game/` | the game, in plain JavaScript with Three.js |
+| `tests/` | checks that every file, link and picture is in place: `node --test tests/*.test.mjs` |
 
-The prop study is from From Scratch's own project asset development, not gameplay footage. No keys, saves, or credentials are included.
+There is nothing to build or install. Open it through any web server. GitHub Pages serves `main`, so a push there goes live in about a minute.
+
+`app.js`, `engine.mjs`, `styles.css`, `assets/`, `game/release.json` and `tests/engine.test.mjs` belong to an earlier placeholder page. The website no longer uses them.
