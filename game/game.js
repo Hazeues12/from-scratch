@@ -373,7 +373,7 @@ const A = {
   noguide() { S.guided = 0; save(); render(); }, nocoach() { S.seenHelp.taught = 1; render(); },
   scene(d) { const x = STORY.choose(S, +d.k); if (!x) return; if (x === 'cash') return toast('Not enough cash.'); save(); render(); X.fx(x.up >= 0 ? 'win' : 'sad'); showSheet(`<h2>${esc(x.title)}</h2><p>${esc(x.text)}</p>${x.skill || x.cash ? `<p class="small">${[x.skill ? `Skill up by ${x.skill}` : '', x.cash ? `${x.cash > 0 ? 'Made' : 'Spent'} ${usd(Math.abs(x.cash))}` : ''].filter(Boolean).join('. ')}.</p>` : ''}${btn('closesheet', 'Back to it', 'go')}`); },
   cuisine(d) { const c = setup.cuisines, k = c.indexOf(d.id); k >= 0 ? c.splice(k, 1) : (c.length === 2 && c.shift(), c.push(d.id)); render(); },
-  stype(d) { setup.type = d.id; W.buildStreet(setup); render(); }, open() { S = E.newGame({ ...setup }); TOWN.town(S, 'home'); save(); P.reset(); tab = 'tonight'; enter(); },
+  stype(d) { setup.type = d.id; W.buildStreet(setup); render(); }, open() { S = E.newGame({ ...setup }); TOWN.openStock(S); TOWN.town(S, 'home'); save(); P.reset(); tab = 'tonight'; enter(); },
   hzone(d) { hz = d.id; render(); },
   duelquit() { endCookoff(); closeSheet(); Y.quit(); },
   tab(d) { Y.leave(); tab = d.id; was[groupOf(tab)] = tab; sel = null; W.mark(null); if (tab === 'map') { spotSel = null; W.buildMap(S); W.setView('map'); } else if (['market', 'store', 'street'].includes(tab)) P.open(tab); else if (['drinks', 'brand', 'learn'].includes(tab)) Z.open(tab); else if (tab === 'you') Y.openYou(); else if (tab === 'own') { Y.G.reset(); W.buildBlock(S); W.setView('block'); } else W.setView('room'); save(); render(true); },

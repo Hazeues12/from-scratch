@@ -142,5 +142,5 @@ function view(p, { btn, esc }, extra = '', name = 'trade') {
 }
 // what changes many times a second, without redrawing the buttons under somebody's thumb
 function live(p) { const J = JOBS[p.kind], put = (id, t, c) => { const e = document.getElementById(id); if (e && e.textContent !== t) { e.textContent = t; if (c != null) e.className = 'tg s' + c; } }; put('tcount', J.count(p)); if (J.live3) J.live3(p).forEach(([w, c], k) => put('tl' + k, w, c)); else if (J.live) { const x = J.live(p); if (x) put('tl0', ...x); } }
-globalThis.TRADES = { JOBS, AT, BAG, FOLDS, start, step, act, done, words, view, live, is: k => has(JOBS, k) };
+globalThis.TRADES = { kit: { clamp, base, good, shuffle, r2 }, JOBS, AT, BAG, FOLDS, start, step, act, done, words, view, live, is: k => has(JOBS, k) };
 })();

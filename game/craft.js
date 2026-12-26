@@ -2,7 +2,7 @@
 // First the rules, which know nothing about the screen. Then the screens.
 (() => {
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, r2 = x => Math.round(x * 100) / 100;
-const JOB = { bakery: 'bake', bar: 'pour', cafe: 'pour', books: 'pour', juice: 'pour', icecream: 'scoop', sweets: 'scoop', truck: 'change', market: 'change', corner: 'change', tea: 'pour', brewery: 'pour', candy: 'fill', pizza: 'toss', noodle: 'pull', steak: 'carve', bbq: 'carve', butcher: 'carve', seafood: 'shuck', fine: 'flame', catering: 'flame', diner: 'flip', taqueria: 'flip', donut: 'flip', ...TRADES.AT };
+const JOB = { bakery: 'bake', bar: 'pour', icecream: 'scoop', corner: 'change', candy: 'fill', pizza: 'toss', noodle: 'pull', steak: 'carve', seafood: 'shuck', fine: 'flame', diner: 'flip', ...TRADES.AT };
 // a plain restaurant pours too, once it has a drinks list
 const jobOf = s => JOB[TOWN.typeOf(s).id] || (s.biz.taps?.length ? 'pour' : null);
 
@@ -79,8 +79,10 @@ const needsBake = s => jobOf(s) === 'bake' && !!LIFE.planOf(s) && baked(s) == nu
 
 // ---------- at the table ----------
 // roughly six guests in ten want one. Drivers and the judge never do.
-const wants = (s, g) => { const j = jobOf(s); return !!j && j !== 'bake' && s.day > 1 && g.order?.who !== 'courier' && (TOWN.hash(`${s.seed}|${g.key}`) % 100) < (j === 'pour' && ['bar', 'brewery', 'tea'].includes(TOWN.typeOf(s).id) ? 75 : 58); };
-function start(s, due, r) { const j = jobOf(s); const type = TOWN.typeOf(s).id; return j === 'pour' ? pourStart(BRAND.toPour(s, r)) : j === 'fill' ? fillStart(r) : TRADES.is(j) ? TRADES.start(j, r) : HITS[j] ? hitStart(j, type, r) : j === 'shuck' ? shuckStart(type, r) : j === 'flame' ? flameStart(type, r) : j === 'flip' ? flipStart(type, r) : j === 'scoop' ? scoopStart(r) : changeStart(r, due); }
+const wants = (s, g) => { const j = jobOf(s); return !!j && j !== 'bake' && s.day > 1 && g.order?.who !== 'courier' && (TOWN.hash(`${s.seed}|${g.key}`) % 100) < (['bar', 'brewery', 'tea'].includes(TOWN.typeOf(s).id) ? 75 : 58); };
+// places that serve drinks as well as their own thing still pour from your drinks list, about half the time
+const CUPS = ['cafe', 'books', 'juice', 'tea', 'brewery'];
+function start(s, due, r) { const type = TOWN.typeOf(s).id, j = CUPS.includes(type) && s.biz.taps?.length && r() < .5 ? 'pour' : jobOf(s); return j === 'pour' ? pourStart(BRAND.toPour(s, r)) : j === 'fill' ? fillStart(r) : TRADES.is(j) ? TRADES.start(j, r) : HITS[j] ? hitStart(j, type, r) : j === 'shuck' ? shuckStart(type, r) : j === 'flame' ? flameStart(type, r) : j === 'flip' ? flipStart(type, r) : j === 'scoop' ? scoopStart(r) : changeStart(r, due); }
 const score = p => p.kind === 'change' ? changeEnd(p).score : Math.round(mean(p.scores)), over = p => p.kind === 'change' ? false : p.scores.length >= p.parts.length;
 function result(p, sc = score(p)) { const c = p.kind === 'change' ? changeEnd(p) : null; return { kind: p.kind, name: p.name, score: sc, pay: c ? -c.lost : sc >= 30 ? p.pay : 0, short: !!c?.short }; }
 // how it changes what the guest thinks and pays
@@ -106,7 +108,7 @@ function ui(ctx) {
     const [say, verb] = SAY[p.kind]; return `<div class="stack">${head}<p>${done ? 'Send it out.' : say}</p>${['shuck', 'flame'].includes(p.kind) ? `<button class="go" id="pour" ${done ? 'disabled' : ''}>${done ? 'Done' : verb}</button>` : btn('strike', done ? 'Done' : verb, 'go', done ? 'disabled' : '')}${done ? '' : auto()}</div>`;
   }
   // one frame of a shop's own job. It keeps drawing for a moment after the last move, so the result can be seen
-  const trade = (p, dt) => { if (!p.end) { const x = TRADES.step(p, dt); if (x?.fx) X.fx(x.fx); if (over(p)) { X.fx(score(p) >= 70 ? 'ding' : 'drop'); toast(word(score(p))); finish(); render(); } else { TRADES.live(p); if (x) render(); } } W.jobLook(p, 0, dt); };
+  const trade = (p, dt) => { if (!p.end) { const x = TRADES.step(p, dt); if (x?.fx) X.fx(x.fx); if (x?.say) toast(x.say); if (over(p)) { X.fx(score(p) >= 70 ? 'ding' : 'drop'); if (!x?.say) toast(word(score(p))); finish(); render(); } else { TRADES.live(p); if (x) render(); } } W.jobLook(p, 0, dt); };
   return {
     begin(due) { const v = V(), g = v.queue[0]; v.side = start(S(), due, ENGINE.rng(TOWN.hash(S().day + g.key))); v.phase = 'side'; if (v.side.kind === 'pour') { W.startGlass(v.side.parts); W.setView('bar'); } else if (JOBS3.has(v.side.kind) || TRADES.is(v.side.kind)) { W.startJob(v.side, NAMES[v.side.type]); W.setView('job'); } else if (v.side.kind === 'scoop') { W.startCone(); W.setView('cone'); } else W.setView('guest'); render(true); },
     get baking() { return !!B; },

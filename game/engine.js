@@ -415,6 +415,7 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
     if (served.some(g => g.why?.some(w => w[1].startsWith('Pricey')))) tipsOut.push('Guests called a dish pricey. Its fair price is shown on the menu.');
   }
   if (s.biz.clean < 45) tipsOut.push('The room is getting grubby. Clean it under Store before the inspector comes.');
+  if (!off && !own && TOWN.shelfy(s)) { const L = Object.values(s.biz.shelf), all = L.reduce((a, b) => a + b, 0); if (L.length < 4) tipsOut.unshift('Your shelves are nearly bare, and shelves are what this place lives on. Put four or more things on them under Store, Shelves.'); else if (sh.sold >= all * .8) tipsOut.push('The shelves were almost empty by closing. Stock more of each thing, or add another.'); }
   if (waste > 6) tipsOut.push(`$${waste.toFixed(2)} of fresh food went off. Buy closer to the night${hasFridge(s) ? '' : ', or save up for the fridge'}.`);
   if (loan && !supper) tipsOut.unshift('Short on cash? One night washing dishes across the street is steady money, and you learn something.');
   if (profit < 0 && groceries > sales * .5 && sales > 0) tipsOut.push('Groceries ate more than half your sales. Leftover dry goods will help tomorrow.');
