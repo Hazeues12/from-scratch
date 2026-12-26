@@ -78,6 +78,8 @@ bread|pull|8|Fold the bread dough|If it springs back slowly, it is ready.
 dough|toss|8|Toss the dough|Use your knuckles, not your fingertips.
 tortilla|toss|10|Press the tortillas|The first one is always for the cook.
 flourtortilla|toss|10|Stretch the flour tortillas|Lard. The answer is lard.
+filo|stretch|8|Stretch the strudel dough|Take off your rings first. Every grandmother says so, because it is true.
+puffpastry|pull|6|Fold the puff pastry|Six folds makes more than seven hundred layers of butter.
 naan|toss|8|Slap out the naan|Wet hands, hot oven, no fear.
 pita|toss|8|Roll the pita|It puffs because the water inside turns to steam.`.split('\n').forEach(l => { const [id, kind, n, name, tip] = l.split('|'); if (has(D.ING, id)) MAKES[id] = { id, kind, n: +n, name, tip }; });
 const TIRED = 6, batchCost = (s, id) => r2(Math.max(.5, MAKES[id].n * D.ING[id].price * .5));

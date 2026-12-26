@@ -134,11 +134,73 @@ b grumpy It is a SPOON rest, not a spoon GRAVE.~a laugh I will hold a service.`.
 // alone at a table, out loud by accident
 const MUTTER = { any: ['think Did I leave the iron on?', 'happy No calls. No emails. Just this.', 'think Eleven letters. Ends in “ing.”', 'laugh Ha. Oh, that is a good one.', 'tired Just five quiet minutes.', 'happy I like it here.', 'bored Refresh. Refresh. Refresh.', 'think I should call my sister.', 'worried What day is it? Oh no.', 'sweet Nice window.'], love: ['love Mmm. Okay. Okay!', 'love Who made this?', 'cry I am fine. It is just very good.', 'happy I am telling nobody about this place.', 'love Slow down. Make it last.'], bad: ['sad Oh.', 'think Maybe with salt.', 'worried I have eaten worse. Once.', 'yuck Is it meant to do that?'], rain: ['tired Even my pockets are wet.', 'happy Good night to be indoors.'], snow: ['happy My fingers are coming back.', 'think I should have worn the other boots.'], heat: ['tired I am going to sit right under that fan.', 'happy Shade. Sweet shade.'], tired: ['tired If I close my eyes, I will sleep here.'], sad: ['sad He would have loved this.'], inlove: ['inlove Tuesday. I will see them on Tuesday.'], worried: ['worried Ring. Come on. Ring.'], proud: ['proud I did it. I really did it.'], nervous: ['nervous Hello. Hi. Hello there. No. Hi.'] };
 
+// things you only hear in one city. city | when | lines, the same way as above
+const LOCAL = {}; `newyork|any|a grumpy The express is running local again.~b laugh So it is a very ambitious local.~a tired I read a whole book.
+newyork|any|b think Where do you get your coffee?~a proud The bodega. The cat knows my order.~b sweet The cat runs that place.
+newyork|eat|a happy My cousin eats pizza with a fork.~b worried In public?~a sad On the sidewalk. People saw.
+philadelphia|any|a think Pass me that jawn.~b laugh Which jawn?~a grumpy The jawn next to the other jawn.
+philadelphia|any|b tired I sat on the Schuylkill for an hour.~a think The river or the road?~b laugh The river moves.
+philadelphia|eat|a happy Water ice after this?~b excited Always. Cherry.~a sweet You get lemon and then you eat my cherry.
+boston|any|a think How do I get out of a rotary?~b laugh You do not get out. You get a job there.~a worried I went around four times.
+boston|any|a excited Another moving truck hit the bridge.~b laugh There is a sign. There are so many signs.~a think It happens every September.
+boston|eat|b happy Candlepin after this?~a laugh Little ball, skinny pins, no mercy.~b proud I got a ninety once. I have the paper.
+pittsburgh|any|a think Are yinz coming over Sunday?~b happy If you redd up first.~a shy It is mostly redd up.
+pittsburgh|any|b think How many bridges did you cross today?~a think Five. No, six.~b laugh And you only went to the store.
+pittsburgh|eat|a love They put the fries on the salad.~b proud Where else would they go?~a laugh I have been away too long.
+atlanta|any|a tired I said I would meet you on Peachtree.~b laugh Street, Road, Circle or Way?~a grumpy I was at all of them.
+atlanta|snow|a worried It is snowing. I bought milk and bread.~b think How much is out there?~a proud Nearly an inch.
+atlanta|any|b think Inside the Perimeter or outside?~a proud Inside.~b laugh By how much?~a shy One exit.
+neworleans|eat|a excited I got the baby in the king cake.~b laugh Then you buy the next one.~a nervous I may have swallowed the baby.
+neworleans|any|a happy A second line came right down my street.~b think Whose wedding?~a laugh No idea. I danced four blocks.
+neworleans|rain|b worried Is your car on the neutral ground?~a proud Since noon. I saw that sky.~b sweet This is why I love you.
+memphis|eat|a think Dry or wet?~b proud Dry. It does not need a coat.~a laugh I like the coat.
+memphis|any|a happy We went to see the ducks walk to the fountain.~b laugh On the red carpet?~a sweet They have better manners than my brother.
+memphis|any|b think What time does the music start?~a laugh Somewhere in this town, it already did.
+miami|any|a worried It got down to forty. Watch for iguanas.~b laugh Under the car?~a nervous Out of the TREES.
+miami|any|b tired Cafecito at the window?~a think It is eight at night.~b happy That is not a no.
+miami|any|a grumpy There is a peacock on my car again.~b laugh Does he pay you?~a think He screams. Is that the same?
+chicago|eat|a nervous I put ketchup on a hot dog.~b sad I am going to pretend I did not hear that.~a shy I was eight.~b think Still.
+chicago|any|a happy They cut it in squares here.~b proud So everybody gets a corner.~a think There are only four corners.~b laugh So be quick.
+chicago|snow|a proud I shoveled for two hours. Then I put out a chair.~b think Did it hold?~a sweet Two chairs and an ironing board. It held.
+detroit|any|a think Which way is Canada from here?~b proud South.~a laugh That still sounds wrong.
+detroit|eat|b happy You know why the pizza is square?~a think Tell me.~b proud The first pans were for car parts.
+detroit|any|a think Two coney places, side by side. Which one is ours?~b proud My father said the left. So the left.
+kansascity|eat|a love Burnt ends. The best part.~b laugh They used to give them away.~a sad I was born too late.
+kansascity|any|a think Do you live on the Kansas side?~b happy I sleep in one state and park in the other.~a laugh Which one gets the parking ticket?
+kansascity|any|b happy I counted fountains on the way over.~a think How many?~b proud Eleven. I was not even trying.
+minneapolis|any|a happy Well. We should get going.~b sweet We said that an hour ago.~a think One more for the road, then.
+minneapolis|eat|b shy There is one piece left.~a nervous Oh, no, you have it.~b nervous No, no. Half?~a laugh Half of the half.
+minneapolis|snow|a happy Three degrees. Not bad.~b happy You could almost open the coat.~a proud I did, on the way in.
+houston|any|a think How far is it?~b happy Forty minutes.~a laugh Without traffic?~b laugh Oh, honey.
+houston|any|b excited We watched the bats come out from under the bridge.~a worried On purpose?~b happy At sunset. There are thousands and thousands of them.
+houston|heat|a tired I walked four blocks underground so I would not have to be outside.~b happy The tunnels?~a love They are so cold down there.
+sanantonio|eat|a love The puffy ones. That is home.~b think You cried last time.~a cry I was happy. It was a very good taco.
+sanantonio|any|b laugh I still have confetti in my hair.~a think From Fiesta? That was weeks ago.~b sweet A lady my grandmother’s age got me with an egg.
+sanantonio|any|a think Tacos for breakfast, tacos for lunch.~b worried And now?~a proud Now I am having dinner. It is different.
+phoenix|any|a think What time is it where your sister lives?~b think Depends on the month. She changes her clocks.~a proud We never do.
+phoenix|heat|a tired My seat belt burned me.~b sweet You did not put the towel on it?~a sad I forgot the towel.
+phoenix|any|b happy The cactus out back is growing an arm.~a excited At last! How old is it?~b proud Older than both of us put together.
+denver|any|a grumpy My pasta took forever.~b think Water boils cooler up here. You have to wait.~a laugh Nine years, and nobody told me.
+denver|any|b happy Snow this morning. I wore shorts to lunch.~a laugh So, a normal day.
+denver|any|a tired I was out of breath on the stairs.~b sweet You are a mile up. Drink water.~a laugh Everybody here says that. Everybody.
+losangeles|any|a think Did you take the 405?~b tired I am still on it, in my heart.~a sweet Sit. Breathe. You made it.
+losangeles|any|b grumpy It is gray. It is June.~a happy It will burn off by two.~b laugh You have said that every day since May.
+losangeles|eat|a think The best taco in town is from a truck.~b excited Which truck?~a nervous I cannot tell you. There is already a line.
+oakland|any|a happy We walked all the way around the lake.~b think And the geese?~a worried The geese walked us.
+oakland|any|b sweet I like it when the lights come on around the lake.~a love Like somebody put a necklace on it.~b laugh You read that somewhere.
+oakland|any|a think My kid thinks the cranes at the port are giant horses.~b sweet Do not ever tell them.~a proud I salute the horses every morning.
+portland|rain|a think You brought an umbrella?~b shy I am from out of town.~a laugh We could tell.
+portland|eat|b happy Lunch was four carts in one parking lot.~a think Which four?~b excited All of them. I had no plan.
+portland|any|a happy The streets go in alphabetical order over there.~b laugh So you cannot get lost.~a shy I got lost at Q.
+seattle|any|a excited Did you see? The mountain is out!~b happy I pulled over. Everybody pulled over.~a love Look at it. Just sitting there.
+seattle|rain|b think Is it raining?~a think It is not NOT raining.~b laugh So, no umbrella.
+seattle|any|a tired I missed the ferry by one car.~b worried ONE car?~a sad He waved.`.split('\n').forEach((l, id) => { const k = l.indexOf('|'), c = l.slice(0, k); (LOCAL[c] ||= []).push(parse('x|' + l.slice(k + 1), 'l' + id)); });
+
 // Something for these people to say now. who: how many there are. c: { when: wait or eat, food: love, good, meh or bad, weather }. used: a Set of what was already said tonight
 function fits(x, n, c) { return x.lines.every(l => l.who < n) && (x.when === 'any' || x.when === c.when || x.when === c.food || x.when === c.weather || x.when === 'bad' && c.food === 'meh'); }
 function choose(L, c, r, used) { let M = L.filter(x => !used.has(x.id)); if (!M.length) M = L; const hot = M.filter(x => x.when === c.food || x.when === c.weather || x.when === 'bad'), from = hot.length && r() < .5 ? hot : M; const x = from[Math.floor(r() * from.length)]; if (x) used.add(x.id); return x || null; }
 const together = (tie, n, c, r, used) => { const of = t => TOGETHER.filter(x => x.ties.includes(t) && fits(x, n, c)), L = of(tie); return choose(L.length ? L : of(P.FAMILY.has(tie) ? 'sibs' : 'friends'), c, r, used); };
-const strangers = (c, r, used) => choose(STRANGERS.filter(x => fits(x, 2, c)), c, r, used), staff = (r, used) => choose(CREWTALK, {}, r, used);
+const local = (city, n, c, r, used) => { const L = (LOCAL[city] || []).filter(x => fits(x, n, c) && !used.has(x.id)); return L.length ? choose(L, c, r, used) : null; }, strangers = (c, r, used) => choose(STRANGERS.filter(x => fits(x, 2, c)), c, r, used), staff = (r, used) => choose(CREWTALK, {}, r, used);
 function mutter(me, c, r) { const L = [...MUTTER.any, ...(MUTTER[c.food === 'meh' ? 'bad' : c.food] || []), ...(MUTTER[c.food] ? MUTTER[c.food] : []), ...(MUTTER[c.weather] || []), ...(me && c.when !== 'gone' ? MUTTER[me.day.feel] || [] : [])], [face, ...w] = L[Math.floor(r() * L.length)].split(' '); return { id: 'm', lines: [{ who: 0, face, say: w.join(' ') }] }; }
 // what the hands do with a face like that
 const HANDS = { laugh: 'laugh', sad: 'slump', cry: 'wipe', tired: 'yawn', worried: 'fidget', nervous: 'fidget', shy: 'fidget', grumpy: 'arms', think: 'think', excited: 'bounce', proud: 'point', inlove: 'heart', love: 'heart', bored: 'shrug', yuck: 'no', sweet: 'talk', happy: 'talk' }, SEATED = { bounce: 'clap', slump: 'talk' };
@@ -210,5 +272,5 @@ const keyOf = g => g.local ? `${g.area}:${g.local.k}` : '';
 function note(s, g, way) { const k = keyOf(g); if (!k || !later(g.me.day.id)) return; const T = s.tales ||= {}; T[k] = { id: g.me.day.id, day: s.day, how: way }; const L = Object.keys(T); if (L.length > 60) delete T[L.sort((a, b) => T[a].day - T[b].day)[0]]; }
 function recall(s, g) { const k = keyOf(g), t = k && s.tales?.[k]; if (!t || t.day >= s.day) return null; const text = later(t.id); return text ? { text, was: P.DAYS[t.id].say, how: t.how } : null; }
 const fix = s => { const T = s.tales; if (!T || typeof T !== 'object' || Array.isArray(T)) s.tales = {}; else for (const k in T) if (!Number.isInteger(T[k]?.id) || !P.DAYS[T[k].id] || !Number.isFinite(T[k].day)) delete T[k]; };
-globalThis.TALK = { TOGETHER, STRANGERS, CREWTALK, MUTTER, HANDS, SEATED, SAY, EFFECT, LATER, HOME, secsFor, together, strangers, staff, mutter, replies, answer, lift, later, note, recall, fix };
+globalThis.TALK = { LOCAL, local, TOGETHER, STRANGERS, CREWTALK, MUTTER, HANDS, SEATED, SAY, EFFECT, LATER, HOME, secsFor, together, strangers, staff, mutter, replies, answer, lift, later, note, recall, fix };
 })();
