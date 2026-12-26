@@ -1,4 +1,4 @@
-// Playing with other people, without a server: pass the phone around, or send a short code.
+// Playing with other people, without a server (online.js is the part that has one): pass the phone around, or send a short code.
 // A code can come from anybody, so nothing in one is trusted. Everything is rebuilt piece by piece from things the game knows.
 (() => {
 const D = globalThis.DATA, E = globalThis.ENGINE, N = globalThis.TOWN, has = Object.hasOwn, HEAD = 'FS1-', MAX = 9000;

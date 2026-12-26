@@ -1,5 +1,5 @@
 // Cooking against a friend at the same time, phone to phone. There is no server: two messages carry everything the phones need to find each other.
-// They have to be on the same Wi-Fi. Reaching a phone on another network needs a paid relay, and this game does not have one.
+// They have to be on the same Wi-Fi. For phones on different networks there is online.js, which does use a server.
 (() => {
 const F = globalThis.FRIENDS, E = globalThis.ENGINE, obj = v => v && typeof v === 'object' && !Array.isArray(v), B64 = /^[A-Za-z0-9+/]{4,256}$/, HOSTNAME = /^(?:[0-9a-f-]{36}\.local|\d{1,3}(?:\.\d{1,3}){3})$/i;
 const toHex = b => Array.from(atob(b), c => c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()).join(':'), fromHex = h => btoa(h.split(':').map(x => String.fromCharCode(parseInt(x, 16))).join(''));
