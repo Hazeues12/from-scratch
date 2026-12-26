@@ -43,26 +43,26 @@ seattle|marine|glass|needle|salmon apple cherries oysters|Teriyaki plate|plate|c
 });
 
 // what the three districts away from home are called here: the market, the station and the night out
-const HOOD = Object.fromEntries(`newyork|Arthur Avenue|Grand Central|The Lower East Side
-philadelphia|The Italian Market|30th Street|Fishtown
-boston|Haymarket|South Station|Allston
-pittsburgh|The Strip District|Station Square|The South Side
-atlanta|Sweet Auburn|Five Points|Edgewood
-neworleans|The French Market|Canal Street|Frenchmen Street
-memphis|Cooper-Young|Main Street|Beale Street
-miami|Little Havana|Brickell|South Beach
-chicago|Maxwell Street|The Loop|Wicker Park
-detroit|Eastern Market|Corktown|Greektown
-kansascity|The River Market|The Crossroads|18th and Vine
-minneapolis|Eat Street|The North Loop|Uptown
-houston|Bellaire Boulevard|Downtown|Montrose
-sanantonio|Market Square|Southtown|The River Walk
-phoenix|The Melrose District|Downtown|Roosevelt Row
-denver|South Pearl Street|Union Station|Larimer Square
-losangeles|Olvera Street|Little Tokyo|Koreatown
-oakland|Rockridge|Jack London Square|Uptown
-portland|Hawthorne|Old Town|Mississippi Avenue
-seattle|Pike Place|Pioneer Square|Capitol Hill`.split('\n').map(l => { const [id, ...n] = l.split('|'); return [id, n]; }));
+const HOOD = Object.fromEntries(`newyork|Arthur Avenue|Grand Central|The Lower East Side|Astoria|Red Hook|Riverdale|Midtown
+philadelphia|The Italian Market|30th Street|Fishtown|East Passyunk|Northern Liberties|Chestnut Hill|Center City
+boston|Haymarket|South Station|Allston|Dorchester|Fort Point|Beacon Hill|Back Bay
+pittsburgh|The Strip District|Station Square|The South Side|Bloomfield|Lawrenceville|Squirrel Hill|The Golden Triangle
+atlanta|Sweet Auburn|Five Points|Edgewood|Kirkwood|West Midtown|Buckhead|Midtown
+neworleans|The French Market|Canal Street|Frenchmen Street|Mid-City|The Warehouse District|The Garden District|The Central Business District
+memphis|Cooper-Young|Main Street|Beale Street|Orange Mound|Broad Avenue|Central Gardens|Downtown
+miami|Little Havana|Brickell|South Beach|Little Haiti|Wynwood|Coconut Grove|Downtown
+chicago|Maxwell Street|The Loop|Wicker Park|Pilsen|Fulton Market|Lincoln Park|The Magnificent Mile
+detroit|Eastern Market|Corktown|Greektown|Mexicantown|Milwaukee Junction|Palmer Woods|Downtown
+kansascity|The River Market|The Crossroads|18th and Vine|Waldo|The West Bottoms|Hyde Park|Downtown
+minneapolis|Eat Street|The North Loop|Uptown|Powderhorn|The Mill District|Kenwood|Nicollet Mall
+houston|Bellaire Boulevard|Downtown|Montrose|The Heights|East Downtown|River Oaks|Uptown
+sanantonio|Market Square|Southtown|The River Walk|Beacon Hill|The Pearl|Monte Vista|Houston Street
+phoenix|The Melrose District|Downtown|Roosevelt Row|Garfield|The Warehouse District|Arcadia|Midtown
+denver|South Pearl Street|Union Station|Larimer Square|Berkeley|River North|Cherry Creek|Uptown
+losangeles|Olvera Street|Little Tokyo|Koreatown|Boyle Heights|The Arts District|Los Feliz|Bunker Hill
+oakland|Rockridge|Jack London Square|Uptown|Temescal|Jingletown|Montclair|City Center
+portland|Hawthorne|Old Town|Mississippi Avenue|Sellwood|The Pearl District|The West Hills|The South Waterfront
+seattle|Pike Place|Pioneer Square|Capitol Hill|Ballard|Georgetown|Queen Anne|South Lake Union`.split('\n').map(l => { const [id, ...n] = l.split('|'); return [id, n]; }));
 const hoods = (s, area) => ['market', 'downtown'].includes(area) ? null : HOOD[idOf(s, area)] || null;
 // The one day a year each city stops for. Day of the year, moved on if the whole country already has plans.
 const FEST = {}; `newyork|32|Feast of San Gennaro|1.25|bready sweet|pizza bakery truck|#2f8a3e #dc3a24|Eleven blocks of sausage smoke and powdered sugar.

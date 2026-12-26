@@ -116,14 +116,22 @@ const NOUN = { restaurant: 'Kitchen,Table,Supper Club', diner: 'Diner,Luncheonet
 // more ways to name a shop, so a big town does not repeat itself
 const PLACEY = 'Lucky,Golden,Blue Door,Little,Two Rivers,Copper,Sunday,Old Town,Seven Star,Night Owl,Green Lantern,Red Stool,Paper Moon,Happy,Silver Spoon,Corner,Good Morning,Third Street,Honest,Magnolia'.split(',');
 const shopName = (t, owner, r) => { const n = pick(NOUN[t].split(','), r), k = r(); return t === 'fine' && n[0] === 'a' ? `${owner} ${n}` : k < .62 ? `${owner}’s ${n}` : k < .9 ? `${pick(PLACEY, r)} ${n}` : `${owner} & ${pick(['Sons', 'Daughters', 'Friends', 'Co.'], r)} ${n}`; };
-// Every town is four blocks of eight lots. Each block has its own kind of crowd.
+// Every town is eight blocks of eight lots. Each block has its own kind of crowd.
 const PER = 8, HOODS = [
   ['Your block', 1, [], [], 'Home. Everyone here knows your sign.'],
   ['Market Row', 1.05, ['veggie', 'bready'], ['grocer', 'butcher', 'market', 'deli', 'bakery', 'florist', 'corner', 'candy', 'tea', 'clothes'], 'Shoppers with bags. They come in the morning and go home early.'],
   ['Station Square', 1.12, ['crispy', 'noodle'], ['truck', 'noodle', 'donut', 'cafe', 'taqueria', 'pizza', 'corner', 'juice', 'sushi', 'books'], 'Commuters in a hurry and travelers with suitcases.'],
-  ['The Night Side', 1.08, ['smoky', 'spicy'], ['bar', 'brewery', 'bbq', 'steak', 'fine', 'music', 'seafood', 'buffet', 'sweets', 'icecream'], 'Quiet until seven. Then it is not.'] ].map(([name, busy, wants, types, text]) => ({ name, busy, wants, types, text }));
+  ['The Night Side', 1.08, ['smoky', 'spicy'], ['bar', 'brewery', 'bbq', 'steak', 'fine', 'music', 'seafood', 'buffet', 'sweets', 'icecream'], 'Quiet until seven. Then it is not.'],
+  ['Maple Street', .72, ['brothy', 'sweet'], ['bakery', 'cafe', 'corner', 'deli', 'icecream', 'pizza'], 'Porches, bikes on lawns, and somebody always washing a car.'],
+  ['Old Mill Yard', .8, ['meaty', 'tangy'], ['brewery', 'bbq', 'cafe', 'music', 'taqueria', 'truck'], 'Brick mills full of painters, brewers and people who say they are between things.'],
+  ['The Hill', .74, ['rich', 'seafood'], ['fine', 'florist', 'tea', 'steak', 'bakery', 'books'], 'Big old houses and quiet money. They notice the napkins.'],
+  ['The Towers', 1.15, ['veggie', 'crispy'], ['sushi', 'juice', 'cafe', 'fine', 'deli', 'steak'], 'Eleven floors of lunch at noon, and theater people at eight.'] ].map(([name, busy, wants, types, text]) => ({ name, busy, wants, types, text }));
+// what stands on the newer streets. ~ is a business, - is an empty lot
+const PLAN = { 4: 'cottage laundry row ~ duplex barber ~ -', 5: 'loft ~ bowling garage ~ loft - ~', 6: 'manor ~ cottage manor ~ manor - ~', 7: 'cinema ~ gym ~ hotel tower flats ~' }, planned = k => PLAN[blockOf(k)]?.split(' ')[k % PER];
+const CALLED = { laundry: 'Suds and Such,Quarter Wash,The Spin Room,Bubble House', barber: 'Sharp’s,Three Chairs,Clip Joint,Good Side Barbers', garage: 'Level Four Parking,Park and Breathe,The Stack Garage', bowling: 'Gutterball Lanes,Thunder Alley,Pin Money Lanes', gym: 'Sweat Equity,The Iron Room,Second Wind Gym', cinema: 'The Lantern,The Majestic Eye,The Roxette,The Starling', hotel: 'The Pillow House,Hotel Marigold Row,The Late Arrival,The Blue Suitcase', tower: 'One Paper Plaza,The Stapler Building,Corner Office Tower', park: 'The little park,The bench and the tree,Elbow Park' };
+const placeName = (h, r) => CALLED[h] ? pick(CALLED[h].split(','), r) : h === 'flats' ? `The ${pick(PLACEY, r)} Apartments` : h === 'loft' ? `${pick(FIRST, r)} and the artists upstairs` : `${pick(FIRST, r)} and family`;
 const LOTS = PER * HOODS.length, blockOf = k => Math.floor(k / PER);
-const hoodName = (s, area, b) => (b && CITY.hoods?.(s, area)?.[b - 1]) || (b ? HOODS[b].name : area === 'home' ? HOODS[0].name : 'Main Street');
+const hoodName = (s, area, b) => s.estate?.hoods?.[`${area}/${b}`]?.name || (b && CITY.hoods?.(s, area)?.[b - 1]) || (b ? HOODS[b].name : area === 'home' ? HOODS[0].name : 'Main Street');
 const STYLES = { craft: ['Obsessed with quality', { q: 1.6, price: .8, ad: .7 }], cheap: ['Always the cheapest', { q: .7, price: 1.5, ad: .9 }], hype: ['Never stops advertising', { q: .8, price: .9, ad: 1.7 }], steady: ['Slow and steady', { q: 1.1, price: .9, ad: .8 }], copy: ['Copies whoever is winning', { q: 1, price: 1.1, ad: 1 }] };
 const COLORS = ['#2d62b8', '#2f8a3e', '#c8a02a', '#1f9e8f', '#c43b5c', '#d9803a', '#5b4a8a', '#1aa6c4', '#a33a24', '#ef5da8'];
 function newRival(s, area, k, r) {
@@ -133,8 +141,8 @@ function newRival(s, area, k, r) {
 function town(s, area) {
   s.towns ||= {}; let T = s.towns[area]; if (T && T.lots.length >= LOTS) return T;
   if (!T) { const r = rnd('town', s.seed, area); T = s.towns[area] = { lots: [{ s: 'you' }] }; for (let k = 1; k <= 5; k++) T.lots.push(newRival(s, area, k, r)); T.lots.push({ s: 'vacant', since: s.day }, { s: 'house', n: `${pick(FIRST, r)} and family` }); if (area !== 'home') T.lots[5] = { s: 'vacant', since: s.day }; }
-  // the rest of town. A save from when a town was one block grows the other three here.
-  const q = rnd('blocks', s.seed, area); for (let k = T.lots.length; k < LOTS; k++) { const j = k % PER, b = blockOf(k); T.lots.push(j === (b * 3 + 1) % PER ? { s: 'house', n: `${pick(FIRST, q)} and family` } : j === (b * 5 + 2) % PER ? { s: 'vacant', since: s.day } : newRival(s, area, k, q)); } return T;
+  // the rest of town. A save from when a town was one block grows the rest here.
+  const q = rnd('blocks', s.seed, area); for (let k = T.lots.length; k < LOTS; k++) { const j = k % PER, b = blockOf(k), h = planned(k); T.lots.push(h ? h === '~' ? newRival(s, area, k, q) : h === '-' ? { s: 'vacant', since: s.day } : { s: 'house', h, n: placeName(h, q) } : j === (b * 3 + 1) % PER ? { s: 'house', n: `${pick(FIRST, q)} and family` } : j === (b * 5 + 2) % PER ? { s: 'vacant', since: s.day } : newRival(s, area, k, q)); } return T;
 }
 // how much one passer-by likes a place tonight. The same sum is used for you and for every rival.
 const appeal = (b, t, loves, rep = true) => (rep ? (b.r - 50) / 32 : 0) + (b.q - 70) / 28 + (1.05 - b.p) * 2.6 + b.ad * .7 + (b.fit || 0) + (b.tr.some(x => t.wants.includes(x)) ? .22 : 0) + (b.tr.some(x => loves.includes(x)) ? .25 : 0) + (t.hol?.types.includes(b.t) ? .35 : 0) + (b.t === 'truck' && ['rain', 'storm', 'snow'].includes(t.weather) ? -.5 : 0) + (b.t === 'icecream' ? (t.sid === 'su' ? .4 : t.sid === 'wi' ? -.35 : 0) : 0);
@@ -158,14 +166,14 @@ function draw(s, day = s.day) {
   const open = b => b.s === 'open' || b.s === 'sale', blk = blockOf(lotOf(s.place)), all = town(s, area).lots, foes = all.slice(blk * PER, blk * PER + PER).filter(open), far = all.filter((b, k) => blockOf(k) !== blk && open(b) && b.t === ty.id && appeal(b, t, loves, false) > u + .15).length, avg = foes.length ? foes.reduce((a, b) => a + appeal(b, t, loves, false), 0) / foes.length : -.4;
   const edge = clamp(Math.exp((u - avg) * .16), .78, 1.28) * (1 + (4 - foes.length) * .035) * (1 - Math.min(3, far) * .01) * (blk ? HOODS[blk].busy : 1);
   const sky = ty.id === 'truck' ? 1 + (WEATHER[t.weather][1] - 1) * 1.8 : WEATHER[t.weather][1], hol = !t.hol ? 1 : t.hol.types.includes(ty.id) ? Math.max(1.15, t.hol.crowd + .1) : t.hol.crowd;
-  return { all: (day <= 2 ? 1 : t.busy * sky * hol * edge) * ty.cook * HOURS[s.biz.hours][1] * CITY.draw(s), edge, far, day: t.busy * sky * hol };
+  return { all: (day <= 2 ? 1 : t.busy * sky * hol * edge) * ty.cook * HOURS[s.biz.hours][1] * CITY.draw(s) * (globalThis.ESTATE?.crowd(s) || 1), edge, far, day: t.busy * sky * hol };
 }
 // One night for every rival in one area. Each looks one step ahead and picks the move that should earn it the most.
 function rivalNight(s, area, r) {
   const T = town(s, area), t = today({ ...s, place: area }), news = [], lists = HOODS.map((_, b) => split(s, area, t, null, b)), leads = lists.map(l => [...l].sort((a, b) => b.share - a.share)), loves = E().spot(s, area).loves;
   T.lots.forEach((b, k) => {
     const blk = blockOf(k), list = lists[blk], tops = leads[blk], row = T.lots.slice(blk * PER, blk * PER + PER), home = blk === blockOf(areaOf(s.place) === area ? lotOf(s.place) : 0) ? 0 : -1;
-    if (b.s === 'vacant') { if (s.day - b.since > 6 && r() < (row.filter(x => x.s === 'open').length < 3 ? .5 : .22)) { T.lots[k] = newRival(s, area, k, r); news.push([`${T.lots[k].n} just opened${home ? ` in ${hoodName(s, area, blk)}` : ''}.`, 2 + home]); } return; }
+    if (b.s === 'vacant') { if (s.land?.[`${area}~${k}`]) return; if (s.day - b.since > 6 && r() < (row.filter(x => x.s === 'open').length < 3 ? .5 : .22)) { T.lots[k] = newRival(s, area, k, r); news.push([`${T.lots[k].n} just opened${home ? ` in ${hoodName(s, area, blk)}` : ''}.`, 2 + home]); } return; }
     if (b.s !== 'open' && b.s !== 'sale') return;
     const me = list.find(x => x.k === k), g = me.guests, pr = books(b, g); b.g = Math.round(g); b.pr = r2(b.pr * .7 + pr * .3); b.cash = r2(b.cash + (pr > 0 ? pr * .55 : pr)); b.ad = b.ad > 0 && r() < .34 ? 0 : b.ad;
     b.r = r2(clamp(b.r + (clamp(b.q + (1.05 - b.p) * 45, 5, 96) - b.r) * .07, 2, 97)); b.q = r2(Math.max(38, b.q - .28)); b.bad = b.cash < 0 ? b.bad + 1 : Math.max(0, b.bad - 1);
@@ -193,7 +201,8 @@ function buyOut(s, area, k) {
   s.cash = r2(s.cash - cost); s.opened = r2((s.opened || 0) + cost); const c = e.makeCandidates(s, r)[0]; c.skill = Math.round(clamp(b.q, 55, 88)); c.wage = Math.round(8 + (c.skill - 50) * .22); c.station = 'manager'; c.name = b.o;
   s.away[id] = { ...e.freshPlace(s, id, b.t), rep: Math.round(b.r * .85), crew: [c] }; s.away[id].room.sign = b.col; s.away[id].biz.size = b.lv; town(s, area).lots[k] = { s: 'mine', n: b.n, t: b.t, col: b.col }; (s.bought ||= []).push(b.n); return { id, name: b.n, cost, boss: c.name };
 }
-function lease(s, area, k, name) { const b = town(s, area).lots[k]; if (b?.s !== 'vacant' || s.cash < lotRent || bank(s, NEED.lease) || !ownIn(s, area).length) return null; const id = `${area}~${k}`; s.cash = r2(s.cash - lotRent); s.away[id] = { ...E().freshPlace(s, id), rep: 16 }; town(s, area).lots[k] = { s: 'mine', n: name || `${s.name} No. ${E().placeIds(s).length}`, t: 'restaurant', col: s.room.sign }; return id; }
+const leaseCost = (s, area, k) => s.land?.[`${area}~${k}`] ? 0 : lotRent;
+function lease(s, area, k, name) { const b = town(s, area).lots[k], fee = leaseCost(s, area, k); if (b?.s !== 'vacant' || s.cash < fee || bank(s, NEED.lease) || !ownIn(s, area).length) return null; const id = `${area}~${k}`; s.cash = r2(s.cash - fee); s.away[id] = { ...E().freshPlace(s, id), rep: 16 }; town(s, area).lots[k] = { s: 'mine', n: name || `${s.name} No. ${E().placeIds(s).length}`, t: 'restaurant', col: s.room.sign }; return id; }
 
 // ---------- customers ----------
 // budget: the most they will pay against a fair price. sense: how hard a high price hits. party: how many come in together
@@ -295,5 +304,5 @@ function franchiseNight(s, r) {
 const TOWNS = 'Omaha,Tulsa,Boise,Tampa,Fresno,Buffalo,Savannah,Tucson,Spokane,El Paso,Dayton,Mobile,Reno,Des Moines,Knoxville,Albany,Madison,Shreveport,Anchorage,Honolulu,Providence,Raleigh,Akron,Lubbock,Eugene,Flint,Baton Rouge,Toledo,Norfolk,Laredo'.split(',');
 function sign(s, id, yes) { const f = s.fr, a = f?.apps.find(a => a.id === id); if (!a) return null; f.apps.splice(f.apps.indexOf(a), 1); if (yes) { f.units.push({ n: a.n, c: a.c, k: a.k, h: 55, age: 0 }); f.signed++; s.cash = r2(s.cash + FEES[f.fee]); } return a; }
 
-globalThis.TOWN = { SEASONS, HOLIDAYS, WEATHER, WEEK, TYPES, PACE, FOCUS, SIZES, HOURS, ADS, STYLES, WHO, QUIRKS, ROLE_TEXT, FEES, ROYAL, HELP, lotRent, SOURCES, sells, openNow, event, hitBy, NEED, bank, YEAR: LEN * 4, today, ahead, priceOf, typeOf, makeType, newBiz, fixBiz, adOf, areaOf, lotOf, town, HOODS, PER, LOTS, blockOf, hoodName, newRival, split, draw, rivalNight, worth, buyOut, lease, ownIn, crowd, remember, memory, fans, review, stars, goodOf, local, slots, shelfNight, setPar, makeGood, hand, mood, fairWage, crewNight, poach, answer, inspect, brand, startFranchise, franchiseNight, sign, hash, rnd };
+globalThis.TOWN = { newRival, placeName, leaseCost, SEASONS, HOLIDAYS, WEATHER, WEEK, TYPES, PACE, FOCUS, SIZES, HOURS, ADS, STYLES, WHO, QUIRKS, ROLE_TEXT, FEES, ROYAL, HELP, lotRent, SOURCES, sells, openNow, event, hitBy, NEED, bank, YEAR: LEN * 4, today, ahead, priceOf, typeOf, makeType, newBiz, fixBiz, adOf, areaOf, lotOf, town, HOODS, PER, LOTS, blockOf, hoodName, newRival, split, draw, rivalNight, worth, buyOut, lease, ownIn, crowd, remember, memory, fans, review, stars, goodOf, local, slots, shelfNight, setPar, makeGood, hand, mood, fairWage, crewNight, poach, answer, inspect, brand, startFranchise, franchiseNight, sign, hash, rnd };
 })();

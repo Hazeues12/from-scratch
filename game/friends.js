@@ -7,7 +7,7 @@ const sum = t => (N.hash('from scratch ' + t) >>> 0).toString(36);
 const wrap = (kind, v) => { const b = new TextEncoder().encode(JSON.stringify(v)); let t = ''; for (const x of b) t += String.fromCharCode(x); t = kind + btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return `${HEAD}${t}.${sum(t)}`; };
 // finds a code anywhere in what was pasted: on its own, in a message, or at the end of a link
 function unwrap(text) {
-  if (typeof text !== 'string' || text.length > MAX * 2) return null; const m = text.replace(/\s+/g, ' ').match(/FS1-([cr])([A-Za-z0-9_-]{8,})\.([0-9a-z]{1,7})/); if (!m || m[2].length > MAX || sum(m[1] + m[2]) !== m[3]) return null;
+  if (typeof text !== 'string' || text.length > MAX * 2) return null; const m = text.replace(/\s+/g, ' ').match(/FS1-([crla])([A-Za-z0-9_-]{8,})\.([0-9a-z]{1,7})/); if (!m || m[2].length > MAX || sum(m[1] + m[2]) !== m[3]) return null;
   try { const b = Uint8Array.from(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), v = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b)); return obj(v) ? { kind: m[1], v } : null; } catch { return null; }
 }
 // ---------- a dish in a code: only foods every copy of the game has ----------

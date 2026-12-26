@@ -144,7 +144,7 @@ function giftNight(s, r, news) {
 
 // ---------- home ----------
 // The place you sleep. Each home keeps its own room, and a room you like is a better night.
-const HOMESIZE = [0, 0, 1, 2], homeRoom = s => { const m = s.me, R = m.rooms ||= {}; return R[m.home] ||= { wall: ['#c9b8a8', '#ffe0c0', '#dfe8d8', '#ffe9c8'][m.home], wall2: ['#b8a594', '#ffd0a0', '#c8d8c0', '#ffd9a0'][m.home], pattern: ['plain', 'stripes', 'plain', 'leaves'][m.home], floor: ['concrete', 'boards', 'boards', 'herring'][m.home], floorColor: ['#8a8088', '#a8623a', '#c08a5a', '#8a4e2e'][m.home], sign: s.room.sign, counter: '#7a4a2a', uniform: '#ffffff', music: 'soul', items: [{ type: 'bed', x: -2.2, y: -3.2, color: '#5a86a8', size: 1, turn: 0 }] }; };
+const HOMESIZE = [0, 0, 1, 2, 3, 3], homeRoom = s => { const m = s.me, R = m.rooms ||= {}; return R[m.home] ||= { wall: ['#c9b8a8', '#ffe0c0', '#dfe8d8', '#ffe9c8', '#b8664a', '#dfe6ea'][m.home], wall2: ['#b8a594', '#ffd0a0', '#c8d8c0', '#ffd9a0', '#9a5038', '#b8c8d0'][m.home], pattern: ['plain', 'stripes', 'plain', 'leaves', 'brick', 'panel'][m.home], floor: ['concrete', 'boards', 'boards', 'herring', 'boards', 'marble'][m.home], floorColor: ['#8a8088', '#a8623a', '#c08a5a', '#8a4e2e', '#7a5638', '#e8dcc8'][m.home], sign: s.room.sign, counter: '#7a4a2a', uniform: '#ffffff', music: 'soul', items: [{ type: 'bed', x: -2.2, y: -3.2, color: '#5a86a8', size: 1, turn: 0 }] }; };
 // what the drawing and the decorating tools are shown instead of the restaurant
 const homeState = s => ({ ...s, isHome: true, room: homeRoom(s), rep: 60, owned: [], crew: [], pantry: {}, biz: { ...N.newBiz('restaurant'), size: HOMESIZE[s.me.home], clean: 100, grade: '', shelf: {} } });
 // different things count, piles of the same thing do not. Runs from 0 to 1.
@@ -156,7 +156,7 @@ function restrooms(s) { for (const p of [s, ...Object.values(s.away || {})]) if 
 
 function night(s, r) { const news = []; gardenNight(s, news); copyNight(s, r, news); giftNight(s, r, news); if (s.scratch) for (const id in s.scratch) { const n = Math.min(s.scratch[id].n, s.pantry[id] || 0); if (n > 0) s.scratch[id].n = n; else delete s.scratch[id]; } return news; }
 function fix(s) {
-  if (obj(s.me?.rooms)) { for (const k in s.me.rooms) { const r = /^[0-3]$/.test(k) ? fixRoom(s.me.rooms[k]) : null; if (r) s.me.rooms[k] = r; else delete s.me.rooms[k]; } } else if (s.me) delete s.me.rooms;
+  if (obj(s.me?.rooms)) { for (const k in s.me.rooms) { const r = /^[0-5]$/.test(k) ? fixRoom(s.me.rooms[k]) : null; if (r) s.me.rooms[k] = r; else delete s.me.rooms[k]; } } else if (s.me) delete s.me.rooms;
   restrooms(s);
   const g = s.garden; if (g !== undefined) { if (!obj(g) || !Array.isArray(g.beds)) delete s.garden; else { const n = PLOTS.map(p => p[0]).find(n => n >= g.beds.length) || 9; g.beds = Array.from({ length: n }, (_, k) => { const b = g.beds[k]; return obj(b) && has(CROPS, b.c) ? { c: b.c, g: clamp(num(b.g, 0), 0, 99), age: Math.max(0, num(b.age, 0)), care: Math.max(0, num(b.care, 0)) } : null; }); g.frame = !!g.frame; g.wet = num(g.wet, 0); g.n = Math.max(0, num(g.n, 0)); } }
   if (s.scratch !== undefined) { const o = {}; if (obj(s.scratch)) for (const id in s.scratch) { const x = s.scratch[id]; if (has(MAKES, id) && obj(x) && num(x.n, 0) > 0) o[id] = { q: clamp(num(x.q, 60), 0, 100), n: num(x.n, 0) }; } s.scratch = o; }

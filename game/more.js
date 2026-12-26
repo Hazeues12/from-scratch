@@ -3,19 +3,21 @@
 globalThis.MORE = ctx => {
 const D = DATA, E = ENGINE, R = ROOTS, F = FRIENDS, W = WORLD, X = SERVICES, { btn, bar, esc, usd, toast, render, save, showSheet, closeSheet, img, chips, fold } = ctx, S = () => ctx.S;
 const wide = 'style="width:100%"', low = id => D.ING[id].name.toLowerCase(), can = (on, more = '') => `${more} ${on ? '' : 'disabled'}`;
+const G = LIVING({ ...ctx, get S() { return ctx.S; }, page(p) { page = p; look(); render(true); } });
 let page = 'me', shown = '', guest = null, code = '', job = null, duel = null, form = null;
 
 // ---------- which page of your life ----------
-const PAGES = { me: 'Me', home: 'Home', garden: 'Garden', friends: 'Friends', give: 'Giving' };
+const PAGES = { me: 'Me', free: 'Free time', folk: 'People', home: 'Home', garden: 'Garden', friends: 'Play', give: 'Giving' };
 // puts the right thing in the picture. Leaving always puts the restaurant back.
 function look() {
   if (guest) { W.buildRoom(guest.state); W.setView('room'); shown = 'guest'; return; }
-  if (page === 'home') { W.buildRoom(R.homeState(S())); W.setView('room'); shown = 'home'; return; }
+  if (page === 'home') { W.buildRoom({ ...R.homeState(S()), family: G.family() }); W.setView('room'); shown = 'home'; return; }
+  if (page === 'free' || page === 'folk') { restore(); return G.look(page); }
   restore(); if (page === 'garden') { W.showGarden(S().garden); W.setView('lab'); } else if (page === 'give') { W.buildBlock(S(), 0); W.setView('block'); } else W.setView('room');
 }
 function restore() { if (shown) { shown = ''; W.buildRoom(S()); } }
 const leave = () => { guest = null; restore(); };
-const you = me => `<div class="stack"><div class="sub n5">${Object.entries(PAGES).map(([k, l]) => btn('life', l, '', `data-id="${k}" aria-pressed="${page === k}"`)).join('')}</div>${page === 'me' ? me() : page === 'home' ? home() : page === 'garden' ? garden() : page === 'give' ? give() : friends()}</div>`;
+const you = me => `<div class="stack"><div class="scrollx">${Object.entries(PAGES).map(([k, l]) => btn('life', l, '', `data-id="${k}" aria-pressed="${page === k}"`)).join('')}</div>${page === 'me' ? me() : page === 'home' ? home() : page === 'garden' ? garden() : page === 'give' ? give() : page === 'free' ? G.free() : page === 'folk' ? G.people() : friends()}</div>`;
 
 // ---------- home ----------
 const room = () => shown === 'home' ? R.homeState(S()) : null;
@@ -68,6 +70,7 @@ const site = () => location.protocol === 'https:' && !globalThis.HOST ? location
 function friends() {
   const s = S(); if (guest) return visiting(); return `<h2>Cook with friends</h2>
   <div class="sheetlike stack"><h3>Pass the phone</h3><p class="small">Two to four cooks, one dish, the same picky judge. Nothing from your restaurant counts, only the plate.</p>${btn('duelnew', 'Start a cook-off', 'dark', wide)}</div>
+  ${LIVE.can() ? `<div class="sheetlike stack"><h3>Cook live, two phones</h3><p class="small">Same dish, same time, each on your own phone. You both need to be on the same Wi-Fi. You send one message, they send one back, and you see each other’s progress while you cook.</p>${btn('livenew', 'Invite somebody', 'dark', wide)}</div>` : ''}
   <div class="sheetlike stack"><h3>Send something</h3><p class="small">Cook one dish as well as you can and send the score for a friend to beat. Or send your restaurant, so they can look around and learn a recipe.</p><div class="two">${btn('duelsolo', 'Set a challenge')}${btn('sendplace', 'Send my place')}</div></div>
   <div class="sheetlike stack"><h3>Open what they sent</h3>${codeBox()}</div><p class="small dim">There is no server and no account. Everything travels inside the message you send. It holds your cooking and your decorating, and never your cash or anybody’s real details.</p>`;
 }
@@ -75,15 +78,27 @@ const nameBox = '<label for="fn0">Your name, for the message<input id="fn0" type
 const codeBox = () => `<label for="fcode">Paste the message here<textarea id="fcode" data-i="fcode" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(code)}</textarea></label>${btn('fopen', 'Open it', 'dark', wide)}`;
 function visiting() { const v = guest, took = S().me.took === S().day; return `<div class="row between"><h2>${esc(v.name)}</h2>${btn('goback', 'Go home', 'plain')}</div><p>${esc(TOWN.TYPES[v.state.biz.type].name)} in ${esc(v.city)}, open ${v.day} day${v.day === 1 ? '' : 's'}.</p>${v.fresh ? '<p class="small"><b>A good meal in somebody else’s place. You feel lighter.</b></p>' : ''}${v.dishes.length ? `<h3>On the menu</h3><p class="small">${took ? 'You learned something today. Come back tomorrow for more.' : 'They will teach you one dish a day.'}</p>${v.dishes.map((r, k) => { const have = S().recipes.some(x => x.comps.length === r.comps.length && x.comps.every(c => r.comps.some(y => y.ing === c.ing && y.m === c.m))); return `<div class="item row between"><div class="grow"><b>${esc(r.name)}</b><p class="small">${esc(r.comps.map(c => low(c.ing)).join(', '))}</p></div>${btn('borrowit', have ? 'Yours' : 'Learn it', '', can(!took && !have, `data-k="${k}"`))}</div>`; }).join('')}` : '<p class="small">Their menu is made of foods only they have. Go and ask.</p>'}`; }
 function open(text) {
-  const x = F.read(text); if (!x) return toast('No code in that, or part of it is missing. Copy the whole message.'); code = ''; closeSheet();
+  const v = LIVE.read(text); if (v) return liveIn(v); const x = F.read(text); if (!x) return toast('No code in that, or part of it is missing. Copy the whole message.'); code = ''; closeSheet();
   if (x.kind === 'r') { if (!S()) return toast('Open a restaurant of your own first, then go visiting.'); guest = x; x.fresh = F.visit(S()); page = 'friends'; ctx.toYou(); X.fx('door'); save(); look(); return render(true); }
   showSheet(`<h2>${esc(x.name)} scored ${x.total}</h2><p>With ${esc(x.recipe.name)}: ${esc(x.recipe.comps.map(c => `${low(c.ing)}${c.m === 'R' ? '' : `, ${D.METHODS[c.m].name.toLowerCase()}`}`).join('; '))}.</p><p>Same dish, same judge. Beat it.</p>${nameBox}${btn('duelgo', 'Cook it', 'go')}${btn('closesheet', 'Not now', 'dark')}`); form = { names: [''], recipe: x.recipe, seed: x.seed, target: { n: x.name, total: x.total } };
 }
-async function send(text, title) {
+async function send(text, title, keep) {
   const link = site(), out = link ? `${title}\n${link}${text}` : `${title} Open From Scratch, go to Town, You, Friends, and paste this whole message.\n${text}`;
   try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: out }); return toast('Sent.'); } } catch (e) { if (e?.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(out); return toast('Copied. Paste it in a message to a friend.'); } catch { showSheet(`<h2>Copy this</h2><p class="small">Press and hold in the box, choose Select All, then Copy.</p><textarea rows="6" readonly aria-label="Message to send">${esc(out)}</textarea>${btn('closesheet', 'Done', 'go')}`); }
+  try { await navigator.clipboard.writeText(out); return toast('Copied. Paste it in a message to a friend.'); } catch { if (keep) { const b = document.createElement('div'); b.innerHTML = `<textarea rows="5" readonly aria-label="Message to send">${esc(out)}</textarea>`; document.querySelector('#sheet .stack')?.append(b); return toast('Copy the text at the bottom.'); } showSheet(`<h2>Copy this</h2><p class="small">Press and hold in the box, choose Select All, then Copy.</p><textarea rows="6" readonly aria-label="Message to send">${esc(out)}</textarea>${btn('closesheet', 'Done', 'go')}`); }
 }
+
+// ---------- two phones at once ----------
+let live = null; const freshLive = o => (live = { me: '', them: '', step: '', out: null, ready: false, ...o });
+const hears = { open() { if (!live) return; live.on = true; LIVE.say({ r: 1 }); X.fx('ding'); showSheet(`<h2>You and ${esc(live.them || 'your friend')} are connected</h2><p>You will both cook ${esc(live.recipe.name)}. Same judge. Start together.</p>${btn('livego', 'Start cooking', 'go')}`); }, say(m) { if (!live) return; if (m.step) live.step = m.step; if (m.total != null) { live.out = m; if (duel && duel.k) render(true); } }, lost() { if (!live) return; const was = live; live.gone = true; if (was.on) toast('The connection dropped. Finish your plate anyway.'); if (duel && duel.k) render(true); } };
+function liveSheet() { showSheet(`<h2>Invite somebody</h2>${nameBox}<label for="fdish">What you both cook<select id="fdish" data-i="fdish">${dishes().filter(F.plain).map(r => `<option value="${esc(r.id)}" ${r.id === form.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>${btn('livemake', 'Make the invitation', 'go')}${btn('closesheet', 'Back', 'dark')}`); }
+const waitSheet = () => showSheet(`<h2>Two messages and you are cooking</h2><p><b>1.</b> Send this to your friend. They have to be on the same Wi-Fi.</p>${btn('livesend', 'Send the invitation', 'dark', wide)}<p><b>2.</b> They send one back. Paste it here. Keep the game open while you wait.</p>${codeBox()}${btn('livestop', 'Never mind', 'plain')}`);
+function liveIn(v) {
+  code = ''; if (!LIVE.can()) return toast('This browser cannot connect two phones.');
+  if (v.kind === 'a') { if (!live?.host) return toast('That is an answer to an invitation from another game. Make a new one.'); live.them = v.name; showSheet('<h2>Finding their phone</h2><p>This takes a few seconds.</p>' + btn('livestop', 'Stop', 'plain')); LIVE.accept(v.link)?.catch(() => { hears.lost(); }); const mine = live; setTimeout(() => { if (live === mine && !live.on) { showSheet(`<h2>Could not reach their phone</h2><p>Check that you are both on the same Wi-Fi, and not on a guest network. Then make a new invitation.</p>${btn('livestop', 'Back', 'go')}`); } }, 20000); return; }
+  freshLive({ them: v.name, recipe: v.recipe, seed: v.seed, link: v.link }); form = { names: [''] }; showSheet(`<h2>${esc(v.name)} wants to cook against you</h2><p>${esc(v.recipe.name)}, both of you, at the same time.</p>${nameBox}${btn('livejoin', 'I am in', 'go')}${btn('livestop', 'Not now', 'dark')}`);
+}
+const pulse = p => { if (live && live.sent !== p && LIVE.STEP[p]) { live.sent = p; LIVE.say({ s: p }); } return live?.on ? `${live.them} ${live.gone ? 'lost the connection' : LIVE.STEP[live.step || 'order']}` : ''; };
 
 // ---------- the cook-off itself ----------
 const dishes = () => { const s = S(), on = new Set(s.menu); return [...s.recipes].sort((a, b) => on.has(b.id) - on.has(a.id)); };
@@ -99,19 +114,20 @@ function begin() {
 }
 const cook = () => ctx.cookoff({ state: neutral(duel.recipe), recipe: duel.recipe, brief: F.brief(duel.seed) });
 const judge = (made, custom) => (duel.last = F.score(duel.recipe, custom, made, F.brief(duel.seed).salt));
-function turnDone() { const x = duel.last || { total: 0, parts: {} }; duel.last = null; duel.out.push({ n: duel.names[duel.k] || 'You', ...x }); duel.k++; if (duel.k >= duel.names.length) X.fx('win'); ctx.go('duel', 'watch'); }
+function turnDone() { const x = duel.last || { total: 0, parts: {} }; duel.last = null; duel.out.push({ n: duel.names[duel.k] || 'You', ...x }); duel.k++; if (live) { live.sent = 'done'; LIVE.say({ t: x.total, p: x.parts }); } if (duel.k >= duel.names.length) X.fx('win'); ctx.go('duel', 'watch'); }
 const partsOf = p => `<dl class="led">${Object.entries(F.PARTS).map(([k, l]) => `<dt>${l}</dt><dd>${p[k] || 0} of ${F.MOST[k]}</dd>`).join('')}</dl>`;
 const result = () => { const x = duel.last; return `<div class="stack"><div class="row between"><h2>${duel.names.length > 1 ? esc(duel.names[duel.k]) : 'The judge has spoken'}</h2><span class="big">${x.total}</span></div><div class="sheetlike">${partsOf(x.parts)}</div><div class="foot">${btn('next', duel.k + 1 < duel.names.length ? 'Next cook' : 'See the result', 'go')}</div></div>`; };
 function duelView() {
   const d = duel; if (d.k < d.names.length) return `<div class="stack"><h2>${esc(d.names[d.k])}, you are up</h2><p>${d.k ? `Pass the phone over. ${esc(d.out.at(-1).n)} scored ${d.out.at(-1).total}.` : 'Everybody cooks the same dish for the same judge.'}</p><div class="sheetlike"><b>${esc(d.recipe.name)}</b><p class="small">Listen to what the judge says about salt. Everybody hears the same thing.</p></div>${btn('duelcook', 'Start cooking', 'go')}${btn('duelend', 'Stop here', 'plain')}</div>`;
+  if (live && live.on && !live.out && !live.gone) return `<div class="stack"><div class="row between"><h2>Waiting for ${esc(live.them)}</h2><span class="big">${d.out[0].total}</span></div><p>Your plate is on the pass. Theirs is still in the kitchen.</p><div class="sheetlike">${partsOf(d.out[0].parts)}</div>${btn('duelend', 'Do not wait', 'plain')}</div>`; if (live?.out) d.target = { n: live.them, total: live.out.total, parts: live.out.parts };
   const all = F.rank([...d.out, ...(d.target ? [{ ...d.target, them: 1 }] : [])]), me = d.out[0], won = d.target && all[0].n === me.n && !all[0].them && me.total > d.target.total, tie = d.target && me.total === d.target.total;
-  return `<div class="stack"><h2>${d.target ? tie ? 'A dead heat' : won ? 'You beat them' : `${esc(d.target.n)} keeps the title` : d.names.length > 1 ? `${esc(all[0].n)} wins` : `${me.total} out of 1,000`}</h2>${all.length > 1 ? `<div class="sheetlike stack">${all.map((p, k) => `<div class="row between"><b>${k + 1}. ${esc(p.n)}</b><span class="big3t">${p.total}</span></div>`).join('')}</div>` : ''}${d.names.length === 1 && Object.keys(me.parts).length ? `<div class="sheetlike">${partsOf(me.parts)}</div>` : ''}
-  ${(d.solo || d.target) && F.plain(d.recipe) ? btn('duelsend', d.target ? 'Send your score back' : 'Send it to a friend', 'dark', wide) : ''}${btn('duelagain', 'Cook it again', '', wide)}${btn('duelend', d.away ? 'Done' : 'Back to your restaurant', 'go')}</div>`;
+  return `<div class="stack"><h2>${d.target ? tie ? 'A dead heat' : won ? `You beat ${esc(d.target.n)}` : `${esc(d.target.n)} keeps the title` : d.names.length > 1 ? `${esc(all[0].n)} wins` : `${me.total} out of 1,000`}</h2>${all.length > 1 ? `<div class="sheetlike stack">${all.map((p, k) => `<div class="row between"><b>${k + 1}. ${esc(p.n)}</b><span class="big3t">${p.total}</span></div>`).join('')}</div>` : ''}${d.names.length === 1 && Object.keys(me.parts).length ? `<div class="sheetlike">${partsOf(me.parts)}</div>` : ''}
+  ${(d.solo || d.target) && !live && F.plain(d.recipe) ? btn('duelsend', d.target ? 'Send your score back' : 'Send it to a friend', 'dark', wide) : ''}${live ? '' : btn('duelagain', 'Cook it again', '', wide)}${btn('duelend', d.away ? 'Done' : 'Back to your restaurant', 'go')}</div>`;
 }
-const quit = () => { const away = duel?.away; duel = null; ctx.go(away ? 'title' : 'hub', away ? 'street' : 'room'); if (!away) { W.buildRoom(S()); look(); } render(true); };
+const quit = () => { const away = duel?.away; duel = null; if (live) { live = null; LIVE.close(); } ctx.go(away ? 'title' : 'hub', away ? 'street' : 'room'); if (!away) { W.buildRoom(S()); look(); } render(true); };
 
 const A = {
-  life(d) { page = d.id; guest = null; ctx.unselect(); look(); render(true); },
+  life(d) { page = d.id; G.reset(); guest = null; ctx.unselect(); look(); render(true); },
   dig() { const n = R.dig(S()); if (!n) return; X.fx('win'); toast(`${n[2]} is yours to plant.`); save(); look(); render(); }, frame() { if (!R.coldFrame(S())) return; X.fx('win'); toast('Winter is somebody else’s problem now.'); save(); look(); render(); },
   wet() { if (!R.water(S())) return; X.fx('shake'); toast('Everything looks happier.'); save(); look(); render(); }, seeds,
   sow(d) { const s = S(), n = d.n ? R.plantAll(s, d.id) : +R.plant(s, s.garden.beds.findIndex(b => !b), d.id); if (!n) return; X.fx('drop'); toast(`${n} bed${n === 1 ? '' : 's'} of ${low(d.id)}.`); save(); look(); render(); s.garden.beds.some(b => !b) ? seeds() : closeSheet(); },
@@ -121,6 +137,10 @@ const A = {
   copycat(d) { const r = R.answer(S(), d.id); if (!r) return; if (r === 'cash') return toast('Not enough cash.'); X.fx(r.up ? 'win' : 'sad'); save(); render(); showSheet(`<p>${esc(r.text)}</p>${btn('closesheet', 'Back to it', 'go')}`); },
   make(d) { if (R.canMake(S(), d.id)) startMake(d.id); }, makeagain() { startMake(job.id); }, makeback() { job = null; ctx.go('hub', 'room'); },
   jhit() { const p = job?.p; if (!p || job.end || p.kind === 'flame') return; const s = CRAFT.strike(p); if (s == null) return; X.fx(s >= 70 ? 'push' : 'drop'); toast(s >= 92 ? 'Perfect.' : s >= 70 ? 'Good.' : s >= 40 ? 'A bit off.' : p.kind === 'toss' ? 'Too early. It folded on you.' : 'Way off.'); W.jobHit(p, s); if (CRAFT.over(p)) jobEnd(); render(); },
+  livenew() { form = { names: [''], id: dishes().find(F.plain)?.id }; if (!form.id) return toast('You need a dish made only from ingredients everybody has.'); liveSheet(); }, livesend() { send(live.code, `Cook ${live.recipe.name} against me, right now, in From Scratch.`, true); }, livestop() { live = null; LIVE.close(); closeSheet(); },
+  async livemake() { const r = S().recipes.find(r => r.id === form.id); if (!r) return; const me = form.names[0]; freshLive({ host: true, me, recipe: r, seed: Math.floor(Math.random() * 1e9) }); const mine = live; let link = null; try { link = await LIVE.invite(hears); } catch { } if (live !== mine) return; live.code = LIVE.inviteOut(me, live.seed, r, link); if (!live.code) { live = null; LIVE.close(); return toast('This phone will not open a connection. Check that you are on Wi-Fi.'); } waitSheet(); },
+  async livejoin() { const me = form.names[0], mine = live; if (!mine) return; mine.me = me; let link = null; try { link = await LIVE.answer(mine.link, hears); } catch { } if (live !== mine) return; mine.code = LIVE.replyOut(me, link); if (!mine.code) { live = null; LIVE.close(); return toast('This phone will not open a connection. Check that you are on Wi-Fi.'); } showSheet(`<h2>Send this back</h2><p>Once ${esc(mine.them)} opens it, you are both in. Keep the game open.</p>${btn('livesend', 'Send your answer', 'go')}${btn('livestop', 'Never mind', 'plain')}`); },
+  livego() { form = { names: [live.me], recipe: live.recipe, seed: live.seed }; begin(); },
   duelnew() { setup(false); }, duelsolo() { setup(true); }, dueladd() { form.names.push(''); setupSheet(); }, duelgo: begin, duelcook: cook, duelend: quit,
   duelagain() { const d = duel; d.k = 0; d.out = []; d.names.length > 1 ? render(true) : cook(); },
   duelsend() { const d = duel, c = F.challengeOut(d.names[0], d.out[0].total, d.seed, d.recipe); if (c) send(c, `I scored ${d.out[0].total} with ${d.recipe.name} in From Scratch. Beat it.`); },
@@ -128,5 +148,5 @@ const A = {
   goback() { guest = null; look(); render(true); }, borrowit(d) { const s = S(), r = F.borrow(s, guest.dishes[d.k], guest.name, ctx.newId()); if (!r) return; s.me.took = s.day; X.fx('win'); toast(`${r.name} is in your book.`); save(); render(); },
 };
 const I = { fcode(e) { code = e.value.slice(0, 20000); }, fname(e) { form.names[e.dataset.k] = e.value; }, fdish(e) { form.id = e.value; } };
-return { A, I, you, room, leave, look, copyCard, makeCard, jobView, tick, hold, duelView, result, judge, turnDone, quit, open, get dueling() { return !!duel; }, get page() { return page; }, openYou() { guest = null; look(); } };
+return { A: { ...A, ...G.A }, I: { ...I, ...G.I }, G, pulse, you, room, leave, look, copyCard, makeCard, jobView, tick, hold, duelView, result, judge, turnDone, quit, open, get dueling() { return !!duel; }, get page() { return page; }, openYou() { guest = null; G.reset(); look(); } };
 };
