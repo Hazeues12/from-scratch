@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#35122e">
+<meta name="description" content="From Scratch is a restaurant and cooking management game. Start with a little shop, cook by touch, invent recipes, and grow across America.">
+<title>From Scratch — Build your own kitchen</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="nav"><a class="brand" href="#home" aria-label="From Scratch home"><span class="mark">FS<span>.</span></span><span>FROM<br>SCRATCH</span></a><nav><a href="#how">The game</a><a href="#kitchen">Kitchen preview</a><a href="https://github.com/Hazeues12/from-scratch">GitHub</a></nav><a class="nav-play" href="#kitchen" data-play>Play preview</a></header>
+<main id="home">
+<section class="hero"><div class="hero-text"><p class="eyebrow"><span class="light"></span> A restaurant game in development</p><h1>Good food.<br>Big dreams.<br><em>From Scratch.</em></h1><p class="hero-copy">Turn a worn-out corner shop into your own food empire. Cook by touch, invent signature dishes, win regulars, and expand one service at a time.</p><div class="actions"><a class="btn primary" href="#kitchen" data-play>Play kitchen preview <span>▶</span></a><a class="btn ghost" href="#how">Explore the game</a></div><p class="subtle">Browser friendly · Touch & mouse controls</p></div>
+<div class="hero-art"><div class="art-top"><span>FROM SCRATCH / WORKSHOP</span><span>ASSET STUDY</span></div><div class="art-frame"><img src="./assets/props.webp" alt="From Scratch's colorful stylized 3D kitchen stove, street food cart, corner storefront, jukebox and lucky cat"></div><div class="art-bottom"><div><strong>Build a place of your own.</strong><small>Official project prop study · not gameplay footage</small></div><span class="ticket">OPEN<br><b>SOON</b></span></div></div>
+</section>
+<div class="ticker"><span>COOK WHAT YOU LOVE</span><i>✦</i><span>MAKE IT YOURS</span><i>✦</i><span>GROW ONE SHOP AT A TIME</span></div>
+<section id="how" class="how"><div class="section-head"><p class="eyebrow">THE FULL GAME VISION</p><h2>Start small. Serve big.</h2><p>From the first order to your next location, your restaurant is built by the decisions you make.</p></div>
+<div class="steps"><article><span class="step-icon">♨</span><h3>Cook to order</h3><p>Listen to your guests, choose ingredients, and find delicious combinations.</p></article><article><span class="step-icon">✳</span><h3>Make it yours</h3><p>Build a menu, improve your shop, and develop a loyal community of regulars.</p></article><article><span class="step-icon">▦</span><h3>Grow the business</h3><p>Balance food costs, rent, and staffing as your restaurant grows across America.</p></article></div></section>
+<section id="kitchen" class="kitchen"><div class="section-head"><p class="eyebrow">PLAYABLE WEBSITE PREVIEW</p><h2>Tonight's service.</h2><p>A bite-sized interactive kitchen challenge. This preview is separate from the full 3D game currently under development.</p></div>
+<div class="game-shell">
+<div class="game-nav"><div class="game-brand"><span class="chef-symbol">✦</span><div><b>Corner Kitchen</b><small id="shiftLabel">Shift 1 · Service</small></div></div><div class="stats"><div><small>Cash</small><b id="cash">$60</b></div><div><small>Regulars</small><b id="regulars">0</b></div><div><small>Served</small><b id="served">0/3</b></div></div></div>
+<div class="board" id="board">
+<div class="order"><div class="order-header"><span>GUEST ORDER</span><span id="guestNumber">1 / 3</span></div><div class="customer"><span id="guestIcon" class="avatar">☺</span><div><small id="guestName">Your first guest</small><h3 id="guestQuote">“Something delicious, please.”</h3></div></div><div class="clue"><span>ORDER CLUES</span><div id="clues"></div></div><div class="receipt"><div>Menu price <b id="price">$16</b></div><div>Ingredient cost <b id="cost">$0</b></div><div class="receipt-total">Potential margin <b id="margin">$16</b></div></div><p class="small muted">Pick exactly two ingredients and one cooking method. Match the three clues to earn a tip and a regular.</p></div>
+<div class="station"><div class="station-head"><div><small>YOUR WORKSTATION</small><h3>Build a dish</h3></div><span id="pickCount" class="pill">0 / 2 selected</span></div><div id="ingredients" class="ingredients"></div><h4>Cooking method</h4><div id="methods" class="methods"></div><div class="plate"><div class="plate-inner" id="plate"><span>✦</span><small>Your plate is empty</small></div></div><p id="feedback" class="feedback" role="status">Choose ingredients to get started.</p><button id="serve" class="btn primary serve" disabled>Serve dish</button></div></div>
+<div class="summary" id="summary" hidden><span class="big-star">✦</span><h3>Service complete!</h3><p id="shiftResult"></p><button class="btn primary" id="next">Open next shift</button></div><div class="game-footer"><span>Progress saved on this device</span><button id="reset" class="text-button">Reset preview</button></div></div>
+<div class="full-game"><div><p class="eyebrow">FULL 3D GAME</p><h3 id="releaseTitle">The main kitchen is still being built.</h3><p id="releaseText">The full 3D version will be launched here when its web build is published.</p></div><a id="fullGame" class="btn ghost" href="https://github.com/Hazeues12/from-scratch" target="_blank" rel="noopener">View development repo</a></div>
+</section>
+</main>
+<footer><a class="brand" href="#home"><span class="mark">FS<span>.</span></span><span>FROM<br>SCRATCH</span></a><span>Original restaurant game · In development</span><a href="https://github.com/Hazeues12/from-scratch">GitHub repository</a></footer>
+<script src="./app.js" type="module"></script>
+</body></html>
