@@ -1,0 +1,132 @@
+// Screens for life around the restaurant: your garden, your home, friends, what you give the town, copycats, and making things by hand.
+// The rules are in roots.js and friends.js. game.js hands over what these need.
+globalThis.MORE = ctx => {
+const D = DATA, E = ENGINE, R = ROOTS, F = FRIENDS, W = WORLD, X = SERVICES, { btn, bar, esc, usd, toast, render, save, showSheet, closeSheet, img, chips, fold } = ctx, S = () => ctx.S;
+const wide = 'style="width:100%"', low = id => D.ING[id].name.toLowerCase(), can = (on, more = '') => `${more} ${on ? '' : 'disabled'}`;
+let page = 'me', shown = '', guest = null, code = '', job = null, duel = null, form = null;
+
+// ---------- which page of your life ----------
+const PAGES = { me: 'Me', home: 'Home', garden: 'Garden', friends: 'Friends', give: 'Giving' };
+// puts the right thing in the picture. Leaving always puts the restaurant back.
+function look() {
+  if (guest) { W.buildRoom(guest.state); W.setView('room'); shown = 'guest'; return; }
+  if (page === 'home') { W.buildRoom(R.homeState(S())); W.setView('room'); shown = 'home'; return; }
+  restore(); if (page === 'garden') { W.showGarden(S().garden); W.setView('lab'); } else if (page === 'give') { W.buildBlock(S(), 0); W.setView('block'); } else W.setView('room');
+}
+function restore() { if (shown) { shown = ''; W.buildRoom(S()); } }
+const leave = () => { guest = null; restore(); };
+const you = me => `<div class="stack"><div class="sub n5">${Object.entries(PAGES).map(([k, l]) => btn('life', l, '', `data-id="${k}" aria-pressed="${page === k}"`)).join('')}</div>${page === 'me' ? me() : page === 'home' ? home() : page === 'garden' ? garden() : page === 'give' ? give() : friends()}</div>`;
+
+// ---------- home ----------
+const room = () => shown === 'home' ? R.homeState(S()) : null;
+function home() { const s = S(), v = R.comfort(s); return `${ctx.picked() ? '' : `<div class="sheetlike stack"><div class="row between"><h3>${esc(LIFE.HOMES[s.me.home][0])}</h3><span>${R.cozy(v)}</span></div>${bar(v * 100)}<p class="small">A home you like is a better night’s sleep. Different things count. Ten of the same chair do not.</p></div>`}<div class="stack">${ctx.room()}</div>`; }
+
+// ---------- garden ----------
+const seasonWord = c => c.sea.map(x => ({ sp: 'spring', su: 'summer', fa: 'fall', wi: 'winter' })[x]).join(' and ');
+function garden() {
+  const s = S(), g = s.garden, nx = R.nextPlot(s), dig = nx ? btn('dig', `${g ? 'Dig more' : 'Dig it'}, ${usd(nx[1])}`, 'dark', can(s.cash >= nx[1] && R.canPlot(s), wide)) : '';
+  if (!g) return `<h2>A garden plot</h2><p>There is a patch of dirt behind the restaurant. Nobody has asked what it is for.</p><p class="small">Plant seeds, water them, and pick them ripe. They go straight to your kitchen at their freshest. ${esc(nx[2])} is ${nx[0]} beds.</p>${dig}`;
+  const wet = R.isWet(s), empty = g.beds.filter(b => !b).length, any = empty < g.beds.length;
+  return `<div class="row between"><h2>Your garden</h2><span>${g.n} picked so far</span></div>${any ? btn('wet', wet ? R.wetSky(s) ? 'The sky is watering for you' : 'Watered today' : 'Water everything', 'dark', can(!wet, wide)) : ''}
+  ${g.beds.map((b, k) => b ? `<div class="item row between">${img('i:' + b.c, 'th sm')}<div class="grow"><b>${esc(D.ING[b.c].name)}</b><p class="small">${R.bedWord(b)}</p>${R.ready(b) ? '' : bar(b.g / R.CROPS[b.c].days * 100)}</div>${R.ready(b) ? btn('pickbed', 'Pick', 'dark', `data-n="${k}" aria-label="Pick the ${esc(low(b.c))}"`) : ''}</div>` : '').join('')}
+  ${empty ? btn('seeds', `Plant ${empty === 1 ? 'the empty bed' : `${empty} empty beds`}`, 'dark', wide) : ''}
+  ${nx || !g.frame ? fold('Make it bigger', `${nx ? `<p class="small">${esc(nx[2])}: ${nx[0]} beds.${R.canPlot(s) ? '' : ' The landlord wants to see you finish the block first.'}</p>${dig}` : ''}${g.frame ? '' : `<p class="small">A cold frame is a glass lid for the beds. Anything grows in any season, nearly as fast.</p>${btn('frame', `Cold frame, ${usd(R.FRAME)}`, 'dark', can(s.cash >= R.FRAME, wide))}`}`, `${g.beds.length} beds`) : ''}`;
+}
+function seeds() {
+  const s = S(), L = Object.values(R.CROPS).sort((a, b) => R.suits(s, b.id) - R.suits(s, a.id) || a.days - b.days); showSheet(`<div class="row between"><h2>Seeds</h2>${btn('closesheet', 'Back', 'plain')}</div>${L.map(c => `<div class="row between">${img('i:' + c.id, 'th sm')}<div class="grow"><b>${esc(D.ING[c.id].name)}</b><p class="small">${R.suits(s, c.id) ? `${c.days} nights` : s.garden.frame ? `About ${Math.round(c.days * 1.2)} nights under glass` : `Slow now. Likes ${seasonWord(c)}`}. ${usd(c.seed)} a bed.</p><p class="small dim">${esc(c.tip)}</p></div><span class="step">${btn('sow', 'One', '', can(s.cash >= c.seed, `data-id="${c.id}" aria-label="Plant one bed of ${esc(low(c.id))}"`))}${btn('sow', 'All', 'dark', can(s.cash >= c.seed, `data-id="${c.id}" data-n="1" aria-label="Fill the empty beds with ${esc(low(c.id))}"`))}</span></div>`).join('')}`); ctx.pics();
+}
+
+// ---------- giving back ----------
+function give() {
+  const s = S(); if (!R.canGive(s)) return '<h2>Give back</h2><p>Finish the goals for the block first. Once the restaurant can stand up by itself, you can start building things for the town.</p>';
+  return `<h2>Give back</h2><p class="small">What money is for once you have it. Pay a piece at a time. When something is finished, it stands on your block for good.</p>${Object.values(R.GIFTS).map(g => { const on = R.done(s, g.id), p = R.paid(s, g.id); return `<div class="item stack"><div class="row between"><b>${esc(g.name)}</b><span>${on ? 'Built' : `${usd(p)} of ${usd(g.cost)}`}</span></div><p class="small">${esc(g.text)} ${on ? '' : `<b>${esc(g.gain)}</b>`}</p>${on ? `<p class="small dim">${esc(g.gain)}</p>` : `${p ? bar(p / g.cost * 100) : ''}<div class="chips">${R.steps(s, g.id).map(n => btn('gift', usd(n), '', can(s.cash >= n, `data-id="${g.id}" data-n="${n}" aria-label="Give ${n} dollars to the ${esc(g.name.toLowerCase())}"`))).join('')}</div>`}</div>`; }).join('')}
+  <div class="item stack"><div class="row between"><b>Send a kid to cooking school</b><span>${(s.kids || []).length} so far</span></div><p class="small">Pays for one student, all the way through. They write back.</p>${(s.kids || []).slice(-4).map(k => `<p class="small">${esc(k.n)}, ${esc(k.p)}, since day ${k.day}.</p>`).join('')}${btn('kid', `One scholarship, ${usd(R.SCHOLAR)}`, 'dark', can(s.cash >= R.SCHOLAR))}</div>`;
+}
+
+// ---------- copycats ----------
+function copyCard() {
+  const x = S().copies?.now; if (!x) return ''; const all = R.COPY[x.k], left = Math.max(1, x.until - S().day);
+  if (x.how) return `<p class="small">${esc(x.by)} is still selling ${esc(x.copy)}. ${x.how === 'license' ? 'They pay you $7 a night for it. ' : ''}About ${left} day${left === 1 ? '' : 's'} left.</p>`;
+  return `<div class="sheetlike stack hot"><h3>Somebody is copying you</h3><p>${esc(x.by)} is selling “${esc(x.copy)}.” It looks a lot like your ${esc(x.name)}.</p><div class="opts">${Object.entries(all).map(([k, [name, cost, text]]) => btn('copycat', `<b>${name}</b><span>${cost ? usd(cost) : ''}</span><small>${text}</small>`, '', can(S().cash >= cost, `data-id="${k}"`))).join('')}</div></div>`;
+}
+
+// ---------- making it by hand ----------
+const makeRow = m => { const s = S(), h = R.handmade(s, m.id); return `<div class="row between">${img('i:' + m.id, 'th sm')}<div class="grow"><b>${esc(D.ING[m.id].name)}</b><p class="small">${h ? `Yours: ${h.n} left, ${h.q} out of 100` : m.on ? 'On tonight’s menu' : m.known ? 'In one of your recipes' : `Makes ${m.n}`}</p></div>${btn('make', `Make, ${usd(R.batchCost(s, m.id))}`, m.on ? 'dark' : '', can(R.canMake(s, m.id), `data-id="${m.id}" aria-label="Make ${esc(low(m.id))} by hand"`))}</div>`; };
+const makeCard = () => { const s = S(), L = R.makeable(s), first = L.filter(m => m.on || m.known), rest = L.filter(m => !m.on && !m.known), tired = s.me.energy < R.TIRED + 4; return fold('Make it from scratch', `<p class="small">Sauces, noodles and doughs you make yourself cost about half as much, and guests can taste the difference. Each batch takes some of your energy.${tired ? ' <b>You are too tired for this today.</b>' : ''}</p>${first.map(makeRow).join('')}${rest.length ? `<details><summary><b>Everything else you can make</b></summary><div class="stack" style="margin-top:10px">${rest.map(makeRow).join('')}</div></details>` : ''}`, first.some(m => R.handmade(s, m.id)) ? 'Some ready' : ''); };
+const SAY = { flame: ['Hold to feed the flame, let go to calm it. Keep it <b>tall and gold</b>.', 'Feed the flame'], toss: ['Catch the dough as it <b>lands</b>, not while it is up.', 'Catch'], pull: ['Fold when the dough is <b>stretched right out</b>.', 'Fold'] };
+function startMake(id) { const m = R.MAKES[id], r = E.rng(Math.floor(Math.random() * 1e9)); leave(); W.buildRoom(S()); job = { id, p: { ...(m.kind === 'flame' ? CRAFT.flameStart('fine', r) : CRAFT.hitStart(m.kind, 'restaurant', r)), name: m.name }, res: null }; ctx.go('job', 'job'); W.startJob(job.p); }
+function jobView() {
+  const { p, res, id } = job, m = R.MAKES[id]; if (res) return `<div class="stack"><div class="row between"><h2>${res.q >= 85 ? 'Better than the shop’s' : res.q >= 60 ? 'A good batch' : res.q >= 35 ? 'It will do' : 'Not your best'}</h2><span class="big">${res.q}</span></div><p>${m.n} portions of ${esc(low(id))} are in your kitchen. Your next plates will use them first.</p><p class="fact">${esc(m.tip)}</p>${btn('makeagain', `Another batch, ${usd(R.batchCost(S(), id))}`, 'dark', can(R.canMake(S(), id), wide))}${btn('makeback', 'Back to the kitchen', 'go')}</div>`;
+  const [say, verb] = SAY[p.kind], end = CRAFT.over(p); return `<div class="stack"><div class="row between"><h2>${esc(p.name)}</h2><span>${p.kind === 'flame' ? '' : `${Math.min(p.k + 1, p.parts.length)} of ${p.parts.length}`}</span></div><p>${say}</p>${p.kind === 'flame' ? `<button class="go" id="pour" ${end ? 'disabled' : ''}>${verb}</button>` : btn('jhit', verb, 'go', end ? 'disabled' : '')}${btn('makeback', 'Never mind', 'plain')}</div>`;
+}
+function jobEnd() { const j = job; if (j.end) return; j.end = true; j.p.on = false; const q = CRAFT.score(j.p); X.fx(q >= 70 ? 'ding' : 'drop'); setTimeout(() => { if (job !== j) return; const r = R.made(S(), j.id, q); if (!r) return A.makeback(); j.res = r; if (r.q >= 85) X.fx('win'); save(); render(true); }, 650); }
+function tick(dt) { if (!job || job.res) return; const p = job.p; if (p.kind === 'flame') { CRAFT.flameStep(p, dt); W.jobLook(p, p.heat >= CRAFT.FLAME[0] && p.heat <= CRAFT.FLAME[1] ? 1 : 0, dt); if (CRAFT.over(p)) jobEnd(); } else { p.t += dt; W.jobLook(p, CRAFT.hitPos(p), dt); } }
+const hold = on => { if (job?.p.kind === 'flame' && !job.end) job.p.on = on; };
+
+// ---------- friends ----------
+const site = () => location.protocol === 'https:' && !globalThis.HOST ? location.href.split(/[?#]/)[0] + '#' : '';
+function friends() {
+  const s = S(); if (guest) return visiting(); return `<h2>Cook with friends</h2>
+  <div class="sheetlike stack"><h3>Pass the phone</h3><p class="small">Two to four cooks, one dish, the same picky judge. Nothing from your restaurant counts, only the plate.</p>${btn('duelnew', 'Start a cook-off', 'dark', wide)}</div>
+  <div class="sheetlike stack"><h3>Send something</h3><p class="small">Cook one dish as well as you can and send the score for a friend to beat. Or send your restaurant, so they can look around and learn a recipe.</p><div class="two">${btn('duelsolo', 'Set a challenge')}${btn('sendplace', 'Send my place')}</div></div>
+  <div class="sheetlike stack"><h3>Open what they sent</h3>${codeBox()}</div><p class="small dim">There is no server and no account. Everything travels inside the message you send. It holds your cooking and your decorating, and never your cash or anybody’s real details.</p>`;
+}
+const nameBox = '<label for="fn0">Your name, for the message<input id="fn0" type="text" maxlength="14" data-i="fname" data-k="0" autocomplete="off" placeholder="A friend"></label>';
+const codeBox = () => `<label for="fcode">Paste the message here<textarea id="fcode" data-i="fcode" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(code)}</textarea></label>${btn('fopen', 'Open it', 'dark', wide)}`;
+function visiting() { const v = guest, took = S().me.took === S().day; return `<div class="row between"><h2>${esc(v.name)}</h2>${btn('goback', 'Go home', 'plain')}</div><p>${esc(TOWN.TYPES[v.state.biz.type].name)} in ${esc(v.city)}, open ${v.day} day${v.day === 1 ? '' : 's'}.</p>${v.fresh ? '<p class="small"><b>A good meal in somebody else’s place. You feel lighter.</b></p>' : ''}${v.dishes.length ? `<h3>On the menu</h3><p class="small">${took ? 'You learned something today. Come back tomorrow for more.' : 'They will teach you one dish a day.'}</p>${v.dishes.map((r, k) => { const have = S().recipes.some(x => x.comps.length === r.comps.length && x.comps.every(c => r.comps.some(y => y.ing === c.ing && y.m === c.m))); return `<div class="item row between"><div class="grow"><b>${esc(r.name)}</b><p class="small">${esc(r.comps.map(c => low(c.ing)).join(', '))}</p></div>${btn('borrowit', have ? 'Yours' : 'Learn it', '', can(!took && !have, `data-k="${k}"`))}</div>`; }).join('')}` : '<p class="small">Their menu is made of foods only they have. Go and ask.</p>'}`; }
+function open(text) {
+  const x = F.read(text); if (!x) return toast('No code in that, or part of it is missing. Copy the whole message.'); code = ''; closeSheet();
+  if (x.kind === 'r') { if (!S()) return toast('Open a restaurant of your own first, then go visiting.'); guest = x; x.fresh = F.visit(S()); page = 'friends'; ctx.toYou(); X.fx('door'); save(); look(); return render(true); }
+  showSheet(`<h2>${esc(x.name)} scored ${x.total}</h2><p>With ${esc(x.recipe.name)}: ${esc(x.recipe.comps.map(c => `${low(c.ing)}${c.m === 'R' ? '' : `, ${D.METHODS[c.m].name.toLowerCase()}`}`).join('; '))}.</p><p>Same dish, same judge. Beat it.</p>${nameBox}${btn('duelgo', 'Cook it', 'go')}${btn('closesheet', 'Not now', 'dark')}`); form = { names: [''], recipe: x.recipe, seed: x.seed, target: { n: x.name, total: x.total } };
+}
+async function send(text, title) {
+  const link = site(), out = link ? `${title}\n${link}${text}` : `${title} Open From Scratch, go to Town, You, Friends, and paste this whole message.\n${text}`;
+  try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: out }); return toast('Sent.'); } } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(out); return toast('Copied. Paste it in a message to a friend.'); } catch { showSheet(`<h2>Copy this</h2><p class="small">Press and hold in the box, choose Select All, then Copy.</p><textarea rows="6" readonly aria-label="Message to send">${esc(out)}</textarea>${btn('closesheet', 'Done', 'go')}`); }
+}
+
+// ---------- the cook-off itself ----------
+const dishes = () => { const s = S(), on = new Set(s.menu); return [...s.recipes].sort((a, b) => on.has(b.id) - on.has(a.id)); };
+function setup(solo) { form = { names: solo ? [''] : ['', ''], solo, id: dishes().find(r => !solo || F.plain(r))?.id }; if (!form.id) return toast('You need a dish made only from ingredients everybody has. Learn one first.'); setupSheet(); }
+function setupSheet() {
+  const L = dishes().filter(r => !form.solo || F.plain(r)); showSheet(`<h2>${form.solo ? 'Set a challenge' : 'Who is cooking?'}</h2>${form.solo ? nameBox : `${form.names.map((n, k) => `<label for="fn${k}">Cook ${k + 1}<input id="fn${k}" type="text" maxlength="14" value="${esc(n)}" data-i="fname" data-k="${k}" autocomplete="off"></label>`).join('')}${form.names.length < 4 ? btn('dueladd', 'One more cook') : ''}`}<label for="fdish">What everybody cooks<select id="fdish" data-i="fdish">${L.map(r => `<option value="${esc(r.id)}" ${r.id === form.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>${btn('duelgo', form.solo ? 'Start cooking' : 'Tie your aprons', 'go')}${btn('closesheet', 'Back', 'dark')}`);
+}
+// a kitchen nobody owns: no crew, no practice, two burners, and a basket with everything in it
+function neutral(r) { const s = S(), n = E.newGame({ name: 'The cook-off', cuisines: ['italian'], home: s?.home || 'newyork', seed: 11 }); n.custom = s?.custom || {}; n.day = s?.day || 5; n.guided = 0; n.seenHelp = { taught: 1 }; n.owned = ['burner2']; n.stats.served = 9; n.cash = s?.cash ?? 0; n.recipes = [r]; n.menu = [r.id]; if (s) { n.me.look = s.me.look; n.room.uniform = s.room.uniform; } for (const c of r.comps) n.pantry[c.ing] = 6; return n; }
+function begin() {
+  const f = form; if (!f) return; const r = f.recipe || S().recipes.find(r => r.id === f.id); if (!r) return; closeSheet(); leave(); form = null; const recipe = { ...r, id: r.id || 'friend', comps: r.comps.map(c => ({ ...c })) }; delete recipe.plated; delete recipe.like;
+  duel = { names: f.names.length < 2 ? [f.names[0]] : F.cleanNames(f.names), solo: f.solo, recipe, seed: f.seed ?? Math.floor(Math.random() * 1e9), target: f.target, out: [], k: 0, away: !S() }; if (duel.away) W.buildRoom(neutral(recipe)); duel.names.length > 1 ? (ctx.go('duel', 'watch'), render(true)) : cook();
+}
+const cook = () => ctx.cookoff({ state: neutral(duel.recipe), recipe: duel.recipe, brief: F.brief(duel.seed) });
+const judge = (made, custom) => (duel.last = F.score(duel.recipe, custom, made, F.brief(duel.seed).salt));
+function turnDone() { const x = duel.last || { total: 0, parts: {} }; duel.last = null; duel.out.push({ n: duel.names[duel.k] || 'You', ...x }); duel.k++; if (duel.k >= duel.names.length) X.fx('win'); ctx.go('duel', 'watch'); }
+const partsOf = p => `<dl class="led">${Object.entries(F.PARTS).map(([k, l]) => `<dt>${l}</dt><dd>${p[k] || 0} of ${F.MOST[k]}</dd>`).join('')}</dl>`;
+const result = () => { const x = duel.last; return `<div class="stack"><div class="row between"><h2>${duel.names.length > 1 ? esc(duel.names[duel.k]) : 'The judge has spoken'}</h2><span class="big">${x.total}</span></div><div class="sheetlike">${partsOf(x.parts)}</div><div class="foot">${btn('next', duel.k + 1 < duel.names.length ? 'Next cook' : 'See the result', 'go')}</div></div>`; };
+function duelView() {
+  const d = duel; if (d.k < d.names.length) return `<div class="stack"><h2>${esc(d.names[d.k])}, you are up</h2><p>${d.k ? `Pass the phone over. ${esc(d.out.at(-1).n)} scored ${d.out.at(-1).total}.` : 'Everybody cooks the same dish for the same judge.'}</p><div class="sheetlike"><b>${esc(d.recipe.name)}</b><p class="small">Listen to what the judge says about salt. Everybody hears the same thing.</p></div>${btn('duelcook', 'Start cooking', 'go')}${btn('duelend', 'Stop here', 'plain')}</div>`;
+  const all = F.rank([...d.out, ...(d.target ? [{ ...d.target, them: 1 }] : [])]), me = d.out[0], won = d.target && all[0].n === me.n && !all[0].them && me.total > d.target.total, tie = d.target && me.total === d.target.total;
+  return `<div class="stack"><h2>${d.target ? tie ? 'A dead heat' : won ? 'You beat them' : `${esc(d.target.n)} keeps the title` : d.names.length > 1 ? `${esc(all[0].n)} wins` : `${me.total} out of 1,000`}</h2>${all.length > 1 ? `<div class="sheetlike stack">${all.map((p, k) => `<div class="row between"><b>${k + 1}. ${esc(p.n)}</b><span class="big3t">${p.total}</span></div>`).join('')}</div>` : ''}${d.names.length === 1 && Object.keys(me.parts).length ? `<div class="sheetlike">${partsOf(me.parts)}</div>` : ''}
+  ${(d.solo || d.target) && F.plain(d.recipe) ? btn('duelsend', d.target ? 'Send your score back' : 'Send it to a friend', 'dark', wide) : ''}${btn('duelagain', 'Cook it again', '', wide)}${btn('duelend', d.away ? 'Done' : 'Back to your restaurant', 'go')}</div>`;
+}
+const quit = () => { const away = duel?.away; duel = null; ctx.go(away ? 'title' : 'hub', away ? 'street' : 'room'); if (!away) { W.buildRoom(S()); look(); } render(true); };
+
+const A = {
+  life(d) { page = d.id; guest = null; ctx.unselect(); look(); render(true); },
+  dig() { const n = R.dig(S()); if (!n) return; X.fx('win'); toast(`${n[2]} is yours to plant.`); save(); look(); render(); }, frame() { if (!R.coldFrame(S())) return; X.fx('win'); toast('Winter is somebody else’s problem now.'); save(); look(); render(); },
+  wet() { if (!R.water(S())) return; X.fx('shake'); toast('Everything looks happier.'); save(); look(); render(); }, seeds,
+  sow(d) { const s = S(), n = d.n ? R.plantAll(s, d.id) : +R.plant(s, s.garden.beds.findIndex(b => !b), d.id); if (!n) return; X.fx('drop'); toast(`${n} bed${n === 1 ? '' : 's'} of ${low(d.id)}.`); save(); look(); render(); s.garden.beds.some(b => !b) ? seeds() : closeSheet(); },
+  pickbed(d) { const r = R.pick(S(), +d.n); if (!r) return; X.fx('win'); toast(`${r.n} portions of ${low(r.id)}, straight to the kitchen.${r.care < .5 ? ' More water next time and you will get more.' : ''}`); save(); look(); render(); },
+  gift(d) { const g = R.GIFTS[d.id], r = R.give(S(), d.id, +d.n); if (!r) return; X.fx(r === 'done' ? 'win' : 'cash'); save(); if (r === 'done') look(); render(); if (r === 'done') showSheet(`<h2>${esc(g.name)}: built</h2><p>${esc(g.text)}</p><p><b>${esc(g.gain)}</b></p>${btn('closesheet', 'Cut the ribbon', 'go')}`); },
+  kid() { const k = R.scholarship(S()); if (!k) return; X.fx('win'); toast(`${k.n} starts in the fall. ${k.p[0].toUpperCase()}${k.p.slice(1)}.`); save(); render(); },
+  copycat(d) { const r = R.answer(S(), d.id); if (!r) return; if (r === 'cash') return toast('Not enough cash.'); X.fx(r.up ? 'win' : 'sad'); save(); render(); showSheet(`<p>${esc(r.text)}</p>${btn('closesheet', 'Back to it', 'go')}`); },
+  make(d) { if (R.canMake(S(), d.id)) startMake(d.id); }, makeagain() { startMake(job.id); }, makeback() { job = null; ctx.go('hub', 'room'); },
+  jhit() { const p = job?.p; if (!p || job.end || p.kind === 'flame') return; const s = CRAFT.strike(p); if (s == null) return; X.fx(s >= 70 ? 'push' : 'drop'); toast(s >= 92 ? 'Perfect.' : s >= 70 ? 'Good.' : s >= 40 ? 'A bit off.' : p.kind === 'toss' ? 'Too early. It folded on you.' : 'Way off.'); W.jobHit(p, s); if (CRAFT.over(p)) jobEnd(); render(); },
+  duelnew() { setup(false); }, duelsolo() { setup(true); }, dueladd() { form.names.push(''); setupSheet(); }, duelgo: begin, duelcook: cook, duelend: quit,
+  duelagain() { const d = duel; d.k = 0; d.out = []; d.names.length > 1 ? render(true) : cook(); },
+  duelsend() { const d = duel, c = F.challengeOut(d.names[0], d.out[0].total, d.seed, d.recipe); if (c) send(c, `I scored ${d.out[0].total} with ${d.recipe.name} in From Scratch. Beat it.`); },
+  sendplace() { send(F.placeOut(S()), `Come and see ${S().name} in From Scratch.`); }, fopen() { open(code); }, fcodes() { showSheet(`<h2>From a friend</h2>${codeBox()}${btn('closesheet', 'Back', 'plain')}`); },
+  goback() { guest = null; look(); render(true); }, borrowit(d) { const s = S(), r = F.borrow(s, guest.dishes[d.k], guest.name, ctx.newId()); if (!r) return; s.me.took = s.day; X.fx('win'); toast(`${r.name} is in your book.`); save(); render(); },
+};
+const I = { fcode(e) { code = e.value.slice(0, 20000); }, fname(e) { form.names[e.dataset.k] = e.value; }, fdish(e) { form.id = e.value; } };
+return { A, I, you, room, leave, look, copyCard, makeCard, jobView, tick, hold, duelView, result, judge, turnDone, quit, open, get dueling() { return !!duel; }, get page() { return page; }, openYou() { guest = null; look(); } };
+};

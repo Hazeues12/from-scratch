@@ -87,7 +87,7 @@ const buyer = (s, id) => buyers(s).find(b => b.id === id), top = (s, b, p) => r2
 const rivalOn = (s, b, p) => OLD[p.line][N.hash(b.id + p.line) % OLD[p.line].length];
 // would they take it? Says why not.
 function weigh(s, b, p) { if (!b.kinds.includes(p.line)) return { ok: false, why: `No room for a ${LINES[p.line][0].toLowerCase()}.` }; if ((s.brand.fame || 0) < b.fame) return { ok: false, why: `They want a name people know. Fame ${b.fame}, and you have ${Math.floor(s.brand.fame)}.` }; if (p.q < b.min) return { ok: false, why: `${rivalOn(s, b, p)} is better. They want ${b.min} quality.` }; const m = top(s, b, p); return p.price > m ? { ok: false, why: `Too dear. They would pay up to $${m.toFixed(2)}.` } : { ok: true, why: `About ${Math.max(1, Math.round(orders(s, b, p)))} a night.` }; }
-const orders = (s, b, p) => { const same = s.brand.deals.filter(d => d.b === b.id && d.i !== p.id).length; return b.size * (.55 + p.q / 190) * clamp(1.25 - (p.price / worth(s, p) - .8) * .9, .5, 1.35) / (1 + same * .45); };
+const orders = (s, b, p) => { const same = s.brand.deals.filter(d => d.b === b.id && d.i !== p.id).length; return b.size * (.55 + p.q / 190) * clamp(1.25 - (p.price / worth(s, p) - .8) * .9, .5, 1.35) / (1 + same * .45) * (globalThis.ROOTS?.share(s, p.id) ?? 1); };
 function sign(s, id, bid) { const p = s.brand?.items.find(p => p.id === id), b = buyer(s, bid); if (!p || !b || s.brand.deals.some(d => d.i === id && d.b === bid)) return null; const w = weigh(s, b, p); if (!w.ok) return w; s.brand.deals.push({ i: id, b: bid, n: b.name, miss: 0, day: s.day }); return w; }
 const leave = (s, id, bid) => { s.brand.deals = s.brand.deals.filter(d => !(d.i === id && d.b === bid)); };
 // ask around until you have as many orders as you can fill

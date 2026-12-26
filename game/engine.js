@@ -79,7 +79,7 @@ function analyse(recipe, custom, extra) {
   const lead = i => ['meat', 'sea'].includes(i.kind), cured = i => ['bacon', 'ham', 'pancetta', 'prosciutto', 'chorizo', 'salami'].includes(i.id);
   over(count(lead) - Math.min(1, count(cured)) * (count(i => lead(i) && !cured(i)) ? 1 : 0), 1, 9, 'Two mains are competing. Let one be the star.');
   over(count(i => i.kind === 'sauce' && !['vinegar', 'soysauce', 'stock'].includes(i.id)), 2, 7, 'The sauces are drowning each other out.');
-  if (!dessert) over(count(i => i.kind === 'sweet' && i.taste[1] < 5 || ['condensed', 'chocolate'].includes(i.id)), 0, 13, 'A dessert ingredient got lost in a savory dish.');
+  if (!dessert) over(count(i => i.kind === 'sweet' && !['molasses', 'blacktea', 'maplesyrup'].includes(i.id) && i.taste[1] < 5 || ['condensed', 'chocolate'].includes(i.id)), 0, 13, 'A dessert ingredient got lost in a savory dish.');
   // company: do these ingredients share a kitchen somewhere? Blends are welcome, so this stays gentle.
   const known = comps.filter(c => PANTRY.some(p => p.has(c.i.id))), share = known.length < 3 ? 1 : Math.max(...PANTRY.map(p => known.filter(c => p.has(c.i.id)).length)) / known.length;
   if (share < .75) { clash += Math.round((.75 - share) * 75); notes.push('These flavors come from all over. Give them one thing in common.'); }
@@ -207,7 +207,7 @@ const level = xp => xp >= 30 ? 3 : xp >= 15 ? 2 : xp >= 5 ? 1 : 0;
 const ambience = s => clamp(s.room.items.length * 1.1, 0, 12) + (s.room.music !== 'off' ? 1 : 0);
 const rent = s => Math.round(((s.place === 'home' ? 16 + Math.min(24, Math.floor(Math.max(0, s.rep - 15) * .34)) : spot(s).rent) + s.biz.size * 6) * TOWN.typeOf(s).rent * CITY.rent(s));
 const seats = s => 7 + (s.owned.includes('seats1') ? 3 : 0) + (s.owned.includes('seats2') ? 4 : 0) + s.biz.size * 3;
-const guestCount = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s)) * TOWN.draw(s).all * LIFE.crowdMult(s)));
+const guestCount = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s) + ROOTS.crowd(s)) * TOWN.draw(s).all * LIFE.crowdMult(s) * ROOTS.mult(s)));
 const portions = (s, r) => r.comps.length ? Math.min(...r.comps.map(c => s.pantry[c.ing] || 0)) : 0;
 const menuRecipes = s => s.menu.map(id => s.recipes.find(r => r.id === id)).filter(Boolean);
 const patienceFor = (s, who) => (82 + ambience(s) * 1.5 + (finished(s, 'patience') ? 18 : 0)) * TOWN.typeOf(s).patience * (worker(s, 'server') ? 1.2 : 1) * (who ? TOWN.WHO[who].patience : 1) * LIFE.linger(s);
@@ -347,6 +347,7 @@ function judge(s, order, made) {
   const more = LIFE.plateBoost(s, order, made.recipe, info, plates); sat += more.sat; why.push(...more.why);
   const town = CITY.judge(s, order, made, right); sat += town.sat; why.push(...town.why);
   const side = CRAFT.judge(made.side); sat += side.sat; why.push(...side.why);
+  const hand = ROOTS.judge(made.hand); sat += hand.sat; why.push(...hand.why);
   sat = clamp(Math.round(sat + (order.who === 'courier' ? 4 : ambience(s) * .35)), 0, 100);
   if (order.chef) { if (sat >= 80) { more.pay *= 2; more.rep = 1.5; why.push([30, 'Worth the table. Worth the price.']); } else { more.pay *= .7; more.rep = -1.5; why.push([-30, 'I paid for the chef’s table. This is not that.']); } }
   const paid = round2((sat < 25 ? 0 : sat < 40 ? price / 2 : price) * more.pay * (order.who === 'courier' ? .85 : 1));
@@ -388,7 +389,7 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], b = branches.find(b => b.id === id); news.push(...TOWN.crewNight(s, p, { sat: b ? b.sat : sat || 60, name: spot(s, id).name }, r)); }
   for (const id of placeIds(s)) { const b = branches.find(b => b.id === id); news.push(...LIFE.goalNight(s, id === s.place ? s : s.away[id], { sat: b ? b.sat : sat })); }
   const tonight = LIFE.planNight(s, r); news.unshift(...CITY.night(s, own ? [] : served), ...tonight.news); LIFE.workNight(s, { plates: own ? 0 : plates, lost: log.filter(g => g.lost && !g.balk).length, sat, off: !!off });
-  news.unshift(...STORY.night(s)); delete s.night;
+  news.unshift(...ROOTS.night(s, r)); news.unshift(...STORY.night(s)); delete s.night;
   let fine = 0; if (s.day > 8 && s.day % 10 === 8) for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], v = TOWN.inspect(s, p, id === 'home' ? s.name : spot(s, id).name); fine += v.fine; if (v.fine) p.rep = Math.max(0, p.rep - 3); if (id === s.place || v.fine) news.push(v.text); }
   const pours = BRAND.tapNight(s, s, own ? own.guests : plates), label = BRAND.night(s, r); news.push(...label.news);
   if (s.day > 1) for (const area of new Set(placeIds(s).map(TOWN.areaOf))) { const n = TOWN.rivalNight(s, area, r); if (area === TOWN.areaOf(s.place)) news.push(...n); }
@@ -500,7 +501,7 @@ function checkSave(s) {
     if (!has(D.CITIES, s.home)) s.home = 'newyork'; s.chapter = clamp(Math.floor(s.chapter ?? (s.won ? 1 : 0)) || 0, 0, CHAPTERS.length);
     const away = s.away && typeof s.away === 'object' ? s.away : {}; s.away = {}; if (!spot(s, s.place ||= 'home')) s.place = 'home';
     for (const id of Object.keys(away)) { const p = away[id]; if (id !== s.place && spot(s, id) && p && Number.isFinite(p.rep) && p.room && Array.isArray(p.room.items)) s.away[id] = { rep: p.rep, room: p.room, owned: Array.isArray(p.owned) ? p.owned : [], menu: book(p.menu), pantry: p.pantry || {}, fresh: p.fresh && typeof p.fresh === 'object' ? p.fresh : {}, crew: team(p.crew), candidates: null, biz: TOWN.fixBiz(p.biz) }; }
-    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); s.recipes.forEach(fixLook);
+    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); ROOTS.fix(s); s.recipes.forEach(fixLook);
     return s.recipes.length ? s : null;
   } catch { return null; }
 }

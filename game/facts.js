@@ -725,6 +725,13 @@ pantryroom|Pantry comes from the Latin panis, bread. It began as the room where 
 dessertcase|Dessert comes from the French desservir, to clear the table. It is what arrives once everything else is gone.
 walkin|Before cooling machines, ice was cut from frozen lakes and shipped. A cargo from Boston reached Calcutta in 1833.
 restroom|People paid a penny to use the flushing toilets at the Great Exhibition of 1851. More than 800,000 did.
+bed|Rich Romans ate dinner lying down on couches, propped up on the left elbow.
+tub|Bathtub gin got its name, the story goes, because the jugs were too tall to fill at the kitchen sink.
+dresser|A dresser was first a kitchen table: the board where food was dressed before it was carried out.
+nightstand|At a Danish party, natmad comes out around midnight. It means night food, and it is there so nobody goes home hungry.
+wc|Early American restrooms were just that: rooms with chairs, where shoppers could sit down for a while.
+deck|Italian immigrants baked the first American pizzas in coal-fired bread ovens. Some of those ovens in New York are over a hundred years old.
+lane|The first drive-through windows opened along American highways in the 1940s. Before that, a waiter on roller skates might come to your car.
 drive|Florence has small wine windows cut into its palaces. They have served customers in the street since the 1600s.
 lantern|Paper lanterns were being made in China about two thousand years ago.
 pendant|Warm light flatters food. Meat and bread look dull under a blue-white bulb.
@@ -823,9 +830,9 @@ const best = i => { const m = (i?.methods || '').match(/[A-Z]/g) || []; return m
 // facts for anything: an ingredient, a product, a drink, a dish, a piece of furniture
 const of = x => {
   if (!x) return ''; const id = x.id || x; if (typeof id !== 'string') return ''; if (Object.hasOwn(F, id)) return F[id]; if (x.fact) return x.fact;
-  if (Object.hasOwn(D.DRINKS || {}, id)) return D.DRINKS[id].fact; const s = D.STARTER_HOME?.[id]; if (s) return s.fact; const b = D.BOOK?.find(b => b.id === (x.book || id)); return b ? b.fact : '';
+  if (Object.hasOwn(D.DRINKS || {}, id)) return D.DRINKS[id].fact; const s = D.STARTER_HOME?.[id]; if (s) return s.fact; if (id.startsWith('city-')) return CITY.plateOf(id)?.fact || ''; const b = D.BOOK?.find(b => b.id === (x.book || id)); return b ? b.fact : '';
 };
-const placeOf = x => { const id = x?.book || x?.id || x; return D.DRINKS?.[id]?.country || D.STARTER_HOME?.[id]?.country || D.BOOK?.find(b => b.id === id)?.country || home(D.ING[id]); };
+const placeOf = x => { const id = x?.book || x?.id || x; if (String(id).startsWith('city-')) return D.CITIES[CITY.plateOf(id)?.city]?.name || ''; return D.DRINKS?.[id]?.country || D.STARTER_HOME?.[id]?.country || D.BOOK?.find(b => b.id === id)?.country || home(D.ING[id]); };
 // a fact worth telling while this dish is cooking. n moves on to the next one.
 const during = (recipe, n = 0) => { const L = []; const whole = of(recipe); if (whole) L.push([recipe.name, whole]); for (const c of recipe.comps || []) { const i = D.ING[c.ing]; if (i && F[i.id]) L.push([i.name, F[i.id]]); } return L.length ? L[((n % L.length) + L.length) % L.length] : null; };
 const room = id => ROOM[id] || F[id] || '';

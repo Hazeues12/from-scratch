@@ -16,6 +16,7 @@ const weather = (id, season, x) => { for (const [w, p] of SKY[has(LOCAL, id) ? L
 
 // ---------- the cities ----------
 // id | sky | buildings | landmark | cheap here | the plate | vessel | what has to be in it: any one of each group | the town's own version | what they say | never put this on it
+const plate = (id, name, vessel, needs, comps, say, never) => ({ plate: name, needs: needs.split(':').map(g => g.split(' ').filter(i => has(D.ING, i))), say, never: never || '', recipe: { id, name, vessel, cuisine: 'travel', comps: comps.split(',').map(c => { const [ing, m] = c.split(' '); return { ing, m }; }).filter(c => has(D.ING, c.ing)) } });
 const LOCAL = {}; `newyork|north|brick|towers|bagel ryebread pastrami apple|Pizza slice|board|dough:tomatosauce tomato:mozzarella|dough B,tomatosauce B,mozzarella B,oregano S,basil R|Fold it, or people will know.|pineapple
 philadelphia|north|rowhouse|cityhall|baguette mushroom beef mustard|Cheesesteak|basket|baguette bread:beef groundbeef:cheddar swisscheese mozzarella gouda|baguette G,beef P,cheddar P,onion P,roastedpeppers R|Say if you want onions. Say it fast.|mayo
 boston|lake|brick|steeple|clams lobster cod cranberries|Clam chowder|bowl|clams mussels:potato:cream milk|clams S,potato S,cream S,bacon P,onion P,celery R,lemon R|White. It is always white.|tomato
@@ -37,7 +38,8 @@ oakland|coast|craftsman|cranes|artichoke crab garlic sourdough|Garlic noodles|pl
 portland|marine|craftsman|volcano|hazelnuts blackberries pear salmon|Cart chicken and rice|leaf|chicken:rice:ginger:cucumber cilantro|chicken S,rice S,ginger S,cucumber R,cilantro R,soysauce R|One thing on the menu, twelve years, still a line.|
 seattle|marine|glass|needle|salmon apple cherries oysters|Teriyaki plate|plate|chicken beef salmon:rice:teriyakisauce soysauce|chicken G,rice S,teriyakisauce P,cabbage R,scallion R,ricevinegar R|There is a place like this on every corner. Be better than the corner.|`.split('\n').forEach(l => {
   const [id, sky, build, mark, cheap, name, vessel, needs, comps, say, never] = l.split('|');
-  LOCAL[id] = { id, sky, build, mark, cheap: cheap.split(' ').filter(i => has(D.ING, i)), plate: name, needs: needs.split(':').map(g => g.split(' ').filter(i => has(D.ING, i))), say, never: never || '', recipe: { id: 'city-' + id, name, vessel, cuisine: 'travel', comps: comps.split(',').map(c => { const [ing, m] = c.split(' '); return { ing, m }; }).filter(c => has(D.ING, c.ing)) } };
+  LOCAL[id] = { id, sky, build, mark, cheap: cheap.split(' ').filter(i => has(D.ING, i)), ...plate('city-' + id, name, vessel, needs, comps, say, never) };
+  LOCAL[id].more = (globalThis.PLATES?.MORE[id] || []).map(([name, vessel, needs, comps, say, never, fact], k) => ({ ...plate(`city-${id}-${k + 1}`, name, vessel, needs, comps, say, never), fact }));
 });
 
 // what the three districts away from home are called here: the market, the station and the night out
@@ -94,30 +96,33 @@ const cheap = (s, i) => here(s).cheap.includes(i.id) ? .75 : 1;
 // ---------- the local plate, and what the town makes of yours ----------
 const parts = r => r.comps.map(c => c.ing);
 function check(L, r) { const p = parts(r), miss = L.needs.filter(g => !g.some(i => p.includes(i))); return { ok: !miss.length && !(L.never && p.includes(L.never)), miss, never: L.never && p.includes(L.never) ? L.never : '' }; }
-const isPlate = (s, r) => check(here(s), r).ok, onMenu = s => E().menuRecipes(s).find(r => isPlate(s, r));
+// each city has the plate it is famous for, and two more it eats when nobody is visiting
+const plates = s => { const L = here(s); return [L, ...L.more]; }, whichPlate = (s, r) => plates(s).findIndex(L => check(L, r).ok);
+const isPlate = (s, r) => whichPlate(s, r) >= 0, served = s => E().menuRecipes(s).map(r => [r, whichPlate(s, r)]).filter(x => x[1] >= 0), onMenu = s => served(s).sort((a, b) => a[1] - b[1])[0]?.[0];
+const plateOf = id => { for (const c in LOCAL) for (const L of [LOCAL[c], ...LOCAL[c].more]) if (L.recipe.id === id) return { ...L, city: c }; return null; };
 const STEPS = [[0, 'New in town', ''], [25, 'They have heard of you', 'People order it by name now.'], [60, 'Somebody vouched for you', 'More people come through the door.'], [100, 'One of ours', 'The landlord grew up here. Your rent drops by a tenth.']];
 const stand = (s, id = idOf(s)) => s.city?.[id] || { v: 0, n: 0, best: 0 }, stepOf = v => STEPS.reduce((a, x, k) => v >= x[0] ? k : a, 0);
 const draw = s => 1 + (stepOf(stand(s).v) >= 2 ? .03 : 0) + (stepOf(stand(s).v) >= 3 ? .03 : 0), rent = (s, id = s.place) => stand(s, idOf(s, id)).v >= 100 ? .9 : 1;
 // What a stranger says about it when they order. Null means they order something else.
 function order(s, r) {
-  if (s.day < 3) return null; const L = here(s), st = stand(s), have = onMenu(s), x = r();
-  if (have) return x < (st.v >= 25 ? .24 : .15) ? { id: have.id, first: `${L.plate}. ${L.say}`, plain: `The ${have.name}. It is what you eat here.` } : null;
-  return x < .05 ? { first: `No ${L.plate.toLowerCase()}? In ${D.CITIES[L.id].name}? All right. Surprise me.`, plain: 'Anything you are proud of.' } : null;
+  if (s.day < 3) return null; const st = stand(s), have = served(s), x = r(), odds = (st.v >= 25 ? .24 : .15) + Math.min(2, Math.max(0, have.length - 1)) * .05, L = plates(s)[Math.floor(x * 997) % (st.v >= 25 ? 3 : 1)] || here(s);
+  if (have.length) { if (x >= odds) return null; const [m, k] = have[Math.floor(x / odds * have.length)], P = plates(s)[k]; return { id: m.id, first: `${P.plate}. ${P.say}`, plain: `The ${m.name}. It is what you eat here.` }; }
+  return x < .05 ? { first: `No ${L.plate.toLowerCase()}? In ${D.CITIES[here(s).id].name}? All right. Surprise me.`, plain: 'Anything you are proud of.' } : null;
 }
 function judge(s, o, made, right) {
-  const L = here(s); if (o.who === 'courier' || !right) return { sat: 0, why: [] }; const c = check(L, made.recipe), miss = made.recipe.comps.some((x, k) => !made.used.includes(k) && L.needs.some(g => g.includes(x.ing)));
-  if (c.ok && !miss) return made.cook >= 70 ? { sat: 4, why: [[9, `You got the ${L.plate.toLowerCase()} right.`]], plate: 1 } : { sat: -3, why: [[-9, 'We take this one seriously here. Try again.']], plate: 1 };
+  if (o.who === 'courier' || !right) return { sat: 0, why: [] }; const n = whichPlate(s, made.recipe), L = plates(s)[Math.max(0, n)], c = check(L, made.recipe), miss = made.recipe.comps.some((x, k) => !made.used.includes(k) && L.needs.some(g => g.includes(x.ing)));
+  if (c.ok && !miss) return made.cook >= 70 ? { sat: 4, why: [[9, `You got the ${L.plate.toLowerCase()} right.`]], plate: n + 1 } : { sat: -3, why: [[-9, 'We take this one seriously here. Try again.']], plate: n + 1 };
   return !c.miss.length && c.never ? { sat: -4, why: [[-12, `${D.ING[c.never].name}? On that? Here?`]] } : { sat: 0, why: [] };
 }
 // after closing: every good one earns a little trust, and a bad one costs some
 function night(s, log) {
   const L = here(s), hits = log.filter(g => g.plate1), out = []; if (!hits.length) return out; const st = (s.city ||= {})[L.id] ||= { v: 0, n: 0, best: 0 }, was = stepOf(st.v);
-  for (const g of hits) { const n = Math.min(3, g.plates || 1); st.n += n; st.best = Math.max(st.best, g.sat); st.v = r2(clamp(st.v + (g.sat >= 85 ? 4 : g.sat >= 70 ? 2.5 : g.sat >= 50 ? .5 : -3) * (1 + (n - 1) * .3), 0, 100)); }
+  for (const g of hits) { const n = Math.min(3, g.plates || 1); if (g.sat >= 70) { const k = (st.k ||= []), had = k.length; k.includes(g.plate1) || k.push(g.plate1); if (k.length > had && k.length === 3) { st.v = Math.min(100, st.v + 10); STORY.owe(s, `${D.CITIES[L.id].name} gave you a plaque`, 120); out.push(`You have cooked all three plates ${D.CITIES[L.id].name} calls its own. There is a plaque, and $120 with it.`); } } st.n += n; st.best = Math.max(st.best, g.sat); st.v = r2(clamp(st.v + (g.sat >= 85 ? 4 : g.sat >= 70 ? 2.5 : g.sat >= 50 ? .5 : -3) * (1 + (n - 1) * .3), 0, 100)); }
   const now = stepOf(st.v); if (now > was) out.push(`${D.CITIES[L.id].name}: ${STEPS[now][1].toLowerCase()}. ${STEPS[now][2]}`); return out;
 }
 const LESSON = 15;
-function learn(s) { const L = here(s); if (s.cash < LESSON || s.recipes.some(r => r.id === L.recipe.id)) return null; s.cash = r2(s.cash - LESSON); const r = { ...L.recipe, comps: L.recipe.comps.map(c => ({ ...c })) }; r.price = E().analyse(r).fair; s.recipes.push(r); return r; }
-function fix(s) { const c = {}; for (const id in LOCAL) { const v = s.city && has(s.city, id) ? s.city[id] : null; if (v && Number.isFinite(v.v)) c[id] = { v: clamp(v.v, 0, 100), n: Math.max(0, Math.floor(+v.n) || 0), best: clamp(+v.best || 0, 0, 100) }; } s.city = c; }
+function learn(s, k = 0) { const L = plates(s)[k]; if (!L) return null; const fee = ROOTS.freeLessons(s) ? 0 : LESSON; if (s.cash < fee || s.recipes.some(r => r.id === L.recipe.id)) return null; s.cash = r2(s.cash - fee); const r = { ...L.recipe, comps: L.recipe.comps.map(c => ({ ...c })) }; r.price = E().analyse(r).fair; s.recipes.push(r); return r; }
+function fix(s) { const c = {}; for (const id in LOCAL) { const v = s.city && has(s.city, id) ? s.city[id] : null; if (v && Number.isFinite(v.v)) c[id] = { v: clamp(v.v, 0, 100), n: Math.max(0, Math.floor(+v.n) || 0), best: clamp(+v.best || 0, 0, 100), ...(Array.isArray(v.k) && v.k.length ? { k: [...new Set(v.k)].filter(x => [1, 2, 3].includes(x)) } : {}) }; } s.city = c; }
 
 // ---------- how the town dresses and how it says hello ----------
 // id | what they wear | hat: how often, color | hello
@@ -140,7 +145,7 @@ denver|#2f6b4f #c8702a #2d62b8 #7a8a9a|beanie .3 #c8702a|We came down off the mo
 losangeles|#ffffff #f7a8c8 #a8d8c8 #24101f|cap .25 #ffffff|Hi. Love the place. Love it.~I took one freeway and then another freeway.~I have an audition. I am eating anyway.
 oakland|#2f8a4a #ffc52e #24101f #7a2e8e|beanie .2 #24101f|Hella hungry. Just being honest.~We just closed our own place. Kitchen people.~Good mural. Is it new?
 portland|#5a6b3a #a33a24 #6b5a48 #2a5a6b|beanie .4 #5a6b3a|I biked. It is raining. Both are fine.~Is the menu always this short? I love that.~My dog is outside. He says hi.
-seattle|#2a5a6b #7a8a9a #1f3a5c #5a6b3a|beanie .3 #2a5a6b|No umbrella. We do not do umbrellas.~The mountain was out today.~Coffee first. Then whatever you are proud of.`.split('\n').forEach(l => { const [id, tops, hat, say] = l.split('|'), [kind, p, color] = hat.split(' '); FOLK[id] = { tops: tops.split(' '), hat: kind, p: +p, color, say: say.split('~') }; });
+seattle|#2a5a6b #7a8a9a #1f3a5c #5a6b3a|beanie .3 #2a5a6b|No umbrella. We do not do umbrellas.~The mountain was out today.~Coffee first. Then whatever you are proud of.`.split('\n').forEach(l => { const [id, tops, hat, say] = l.split('|'), [kind, p, color] = hat.split(' '); FOLK[id] = { tops: tops.split(' '), hat: kind, p: +p, color, say: [...say.split('~'), ...(globalThis.PLATES?.SAY[id] || [])] }; });
 const hello = (s, r) => E().pick(FOLK[idOf(s)].say, r);
 // Half the room wears the town's colors, and everybody dresses for the weather. Visitors dress like visitors.
 const PLAIN = new Set(['', 'stripe', 'jacket', 'hoodie', 'cardigan', 'buttons', 'tee', 'tie', undefined]); // clothes the weather can change
@@ -153,5 +158,5 @@ function dress(s, k, r, who) {
   return o;
 }
 
-globalThis.CITY = { FOLK, hello, dress, LOCAL, SKY, FEST, STEPS, LESSON, weather, idOf, here, fest, festOf, cheap, check, isPlate, onMenu, stand, stepOf, draw, rent, order, judge, night, learn, fix, hoods };
+globalThis.CITY = { plates, whichPlate, plateOf, served, FOLK, hello, dress, LOCAL, SKY, FEST, STEPS, LESSON, weather, idOf, here, fest, festOf, cheap, check, isPlate, onMenu, stand, stepOf, draw, rent, order, judge, night, learn, fix, hoods };
 })();

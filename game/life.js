@@ -131,7 +131,7 @@ function crowdMult(s) {
   if (k === 'event') { const e = EVENT[on.id]; return me * (e ? 1 + (e[2] - 1) * (on.stale ? .5 : 1) * (e[5]?.(d, t) === false ? .35 : 1) : 1); } return me;
 }
 // extra plates that never sit down
-const couriers = s => (s.owned.includes('phone') ? 2 : 0) + (kindOf(s) === 'boxes' ? { near: 2, far: 4 }[planOf(s)?.id] || 0 : 0), extraPlates = s => couriers(s) + (s.owned.includes('drive') ? 2 : 0);
+const couriers = s => (s.owned.includes('phone') ? 2 : 0) + (kindOf(s) === 'boxes' ? { near: 2, far: 4 }[planOf(s)?.id] || 0 : 0), extraPlates = s => couriers(s) + (s.owned.includes('drive') ? 2 : 0) + (s.owned.includes('lane') ? 4 : 0);
 const pull = s => { const on = planOf(s), k = kindOf(s); return on && k === 'park' ? PARK.find(p => p[0] === on.id) : on && k === 'event' ? [0, 0, 0, 0, EVENT[on.id]?.[3] || [], null] : null; };
 const windowOf = (s, p) => kindOf(s, p) === 'window' ? planOf(s, p)?.id : null;
 const linger = s => CRAFT.smell(s) * (s.owned.includes('restroom') ? 1.08 : 1) * (kindOf(s) === 'event' ? EVENT[planOf(s)?.id]?.[6] || 1 : 1);
@@ -164,7 +164,7 @@ function workNight(s, { plates, lost, sat, off }) {
   m.energy = clamp(m.energy - Math.min(26, 7 + plates * .85) - (s.biz.hours === 'long' ? 8 : s.biz.hours === 'short' ? -4 : 0), 0, 100); m.stress = clamp(m.stress + Math.min(12, lost * 2.5) + (plates && sat < 55 ? 4 : 0) + (s.tab > 120 ? 2 : 0) + (plates > 15 ? 2 : 0) - (sat > 80 ? 4 : 0) - 3, 0, 100);
 }
 // Closing time to morning. Going out costs you some of the night.
-function sleep(s, early) { const m = s.me; if (m.slept === s.day) return null; m.slept = s.day; const worn = m.energy; m.energy = clamp(m.energy + (early ? 32 : m.out === s.day ? 13 : 21) + m.home * 3, 0, 100); m.stress = clamp(m.stress - (early ? 9 : 2) - m.home, 0, 100); if (worn < 6 && !early) { m.late = s.day; m.lateAt = s.place; return 'late'; } return null; }
+function sleep(s, early) { const m = s.me; if (m.slept === s.day) return null; m.slept = s.day; const worn = m.energy; m.energy = clamp(m.energy + (early ? 32 : m.out === s.day ? 13 : 21) + m.home * 3 + Math.round((globalThis.ROOTS?.comfort(s) || 0) * 6), 0, 100); m.stress = clamp(m.stress - (early ? 9 : 2) - m.home - (globalThis.ROOTS?.comfort(s) || 0) * 3, 0, 100); if (worn < 6 && !early) { m.late = s.day; m.lateAt = s.place; return 'late'; } return null; }
 function buyHome(s) { const h = HOMES[s.me.home + 1]; if (!h || s.cash < h[1]) return false; s.cash = r2(s.cash - h[1]); s.bills = r2((s.bills || 0) + h[1]); s.me.home++; s.me.stress = Math.max(0, s.me.stress - 15); return h; }
 
 // Flavors you pick up away from work. Each becomes a finishing touch at the seasoning station.

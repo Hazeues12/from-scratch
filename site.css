@@ -82,3 +82,5 @@ footer{background:var(--plum);color:var(--cream);padding:34px 0 calc(34px + env(
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .room{background:var(--cream);--a:var(--sun);--b:var(--cream)}.room img{display:block;width:100%;height:auto;border-radius:22px;margin-top:28px}.room .after{margin-top:36px}
+
+.own{background:var(--pink);--a:var(--cream);--b:var(--plum)}.own .views figure:first-child img{object-position:50% 50%}
