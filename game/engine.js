@@ -172,7 +172,7 @@ function runPlace(s, id, r) {
     const hands = Object.keys(D.STATIONS).reduce((a, k) => a + (worker(p, k) ? LIFE.hand(p, worker(p, k)) : LIFE.hand(p, boss) - 14), 0) / 4, loved = sp.loves.filter(t => info.some(x => x.traits.includes(t))).length;
     const over = Math.max(0, mean((x, m) => m.price / x.fair - 1.12)) * 70;
     out.sat = Math.round(clamp(mean(x => x.quality) * .5 + hands * .3 + TOWN.hand(boss) * .14 + (worker(p, 'server') ? 3 : 0) + (p.biz.clean < 40 ? -6 : 0) + loved * 4 + ambience(p) * .35 + LIFE.flow(p) * 3 - over + r() * 8 - 4, 5, 97));
-    out.guests = Math.round(guestCount(p) * clamp(.77 + p.crew.filter(c => c.station !== 'rest').length * .07 + LIFE.flow(p) * .08, 0, 1.08)); out.sales = round2(out.guests * mean((x, m) => priceAt(p, m)) * (out.sat < 40 ? .5 : 1));
+    out.guests = Math.round(crowdOf(p) * clamp(.77 + p.crew.filter(c => c.station !== 'rest').length * .07 + LIFE.flow(p) * .08, 0, 1.08)); out.sales = round2(out.guests * mean((x, m) => priceAt(p, m)) * (out.sat < 40 ? .5 : 1));
     out.tips = round2(out.sat > 62 ? out.sales * (out.sat - 62) / 38 * .2 : 0); out.groceries = round2(out.guests * mean(x => x.cost) * 1.1);
     out.why = out.sat >= 80 ? 'Running beautifully.' : LIFE.flow(p) < -.5 ? 'The kitchen is laid out badly. Everyone is walking.' : mean(x => x.quality) < 75 ? 'The recipes are holding it back.' : hands < 65 ? 'The crew is still green.' : sp.loves.length && !loved ? `This town wants ${D.TRAITS[sp.loves[0]][0]}.` : 'Steady.';
   }
@@ -207,7 +207,9 @@ const level = xp => xp >= 30 ? 3 : xp >= 15 ? 2 : xp >= 5 ? 1 : 0;
 const ambience = s => clamp(s.room.items.length * 1.1, 0, 12) + (s.room.music !== 'off' ? 1 : 0);
 const rent = s => Math.round(((s.place === 'home' ? 16 + Math.min(24, Math.floor(Math.max(0, s.rep - 15) * .34)) : spot(s).rent) + s.biz.size * 6) * TOWN.typeOf(s).rent * CITY.rent(s));
 const seats = s => 7 + (s.owned.includes('seats1') ? 3 : 0) + (s.owned.includes('seats2') ? 4 : 0) + s.biz.size * 3;
-const guestCount = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s) + ROOTS.crowd(s)) * TOWN.draw(s).all * LIFE.crowdMult(s) * ROOTS.mult(s)));
+// friends working your shift bring people with them: half as many guests again for each
+let mates = 0;
+const guestCount = s => s.day === 1 ? 3 : Math.round(crowdOf(s) * (1 + mates * .5)), crowdOf = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s) + ROOTS.crowd(s)) * TOWN.draw(s).all * LIFE.crowdMult(s) * ROOTS.mult(s)));
 const portions = (s, r) => r.comps.length ? Math.min(...r.comps.map(c => s.pantry[c.ing] || 0)) : 0;
 const menuRecipes = s => s.menu.map(id => s.recipes.find(r => r.id === id)).filter(Boolean);
 const patienceFor = (s, who) => (82 + ambience(s) * 1.5 + (finished(s, 'patience') ? 18 : 0)) * TOWN.typeOf(s).patience * (worker(s, 'server') ? 1.2 : 1) * (who ? TOWN.WHO[who].patience : 1) * LIFE.linger(s);
@@ -507,5 +509,5 @@ function checkSave(s) {
   } catch { return null; }
 }
 
-globalThis.ENGINE = { freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
+globalThis.ENGINE = { get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
 })();

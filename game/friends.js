@@ -35,10 +35,11 @@ function challengeIn(v) { const recipe = dishIn(v.d); return recipe && Number.is
 // ---------- a restaurant to visit ----------
 const ROOM = ['wall', 'wall2', 'floorColor', 'sign', 'counter', 'uniform'], r2 = v => Math.round(v * 100) / 100, MANY = 60;
 const decor = () => new Map(D.DECOR.map(d => [d.id, d]));
-function placeOut(s) {
-  const r = s.room, menu = E.menuRecipes(s).filter(plain).slice(0, 6); return wrap('r', { n: s.name, c: E.spot(s).city ? s.place.split('~')[0] === 'home' ? s.home : s.place.split('~')[0] : s.home, t: s.biz.type, z: s.biz.size, d: s.day, p: Math.round(s.rep), o: s.owned.filter(id => D.UPGRADES.some(u => u.id === id)), k: ROOM.map(k => r[k] || ''), x: [r.pattern, r.floor, r.music],
-    i: r.items.slice(0, MANY).map(i => [i.type, r2(i.x), r2(i.y), r2(i.size || 1), i.turn || 0, i.color, ...(i.art ? [i.art] : [])]), m: menu.map(dishOut) });
+function placeData(s, menu) {
+  const r = s.room; return { n: s.name, c: E.spot(s).city ? s.place.split('~')[0] === 'home' ? s.home : s.place.split('~')[0] : s.home, t: s.biz.type, z: s.biz.size, d: s.day, p: Math.round(s.rep), o: s.owned.filter(id => D.UPGRADES.some(u => u.id === id)), k: ROOM.map(k => r[k] || ''), x: [r.pattern, r.floor, r.music],
+    i: r.items.slice(0, MANY).map(i => [i.type, r2(i.x), r2(i.y), r2(i.size || 1), i.turn || 0, i.color, ...(i.art ? [i.art] : [])]), m: menu.map(dishOut) };
 }
+const placeOut = s => wrap('r', placeData(s, E.menuRecipes(s).filter(plain).slice(0, 6)));
 function placeIn(v) {
   const L = decor(), home = has(D.CITIES, String(v.c)) ? v.c : 'newyork', base = E.newGame({ name: word(v.n, 28, 'A friend’s place'), cuisines: ['italian'], home, type: has(N.TYPES, String(v.t)) ? v.t : 'restaurant', seed: 7 }); if (!Array.isArray(v.i) || !Array.isArray(v.k)) return null;
   const items = []; for (const x of v.i.slice(0, MANY)) { if (!Array.isArray(x) || !L.has(x[0]) || ![x[1], x[2]].every(Number.isFinite)) continue; items.push({ type: x[0], x: clamp(x[1], -9, 9), y: clamp(x[2], -5, 5), size: Number.isFinite(x[3]) ? clamp(x[3], .45, 2.4) : 1, turn: int(x[4], 0, 23, 0), color: hex(x[5], L.get(x[0]).color), ...(x[6] ? { art: int(x[6], 0, 99, 0) } : {}) }); }
@@ -50,5 +51,5 @@ const read = text => { const c = unwrap(text); if (!c) return null; try { return
 function visit(s) { if (s.me.friend === s.day) return false; s.me.friend = s.day; s.me.stress = clamp(s.me.stress - 6, 0, 100); return true; }
 const sameDish = (a, b) => a.comps.length === b.comps.length && a.comps.every(c => b.comps.some(x => x.ing === c.ing && x.m === c.m));
 function borrow(s, r, from, id) { if (!plain(r) || s.recipes.some(x => sameDish(x, r))) return null; const x = { ...r, comps: r.comps.map(c => ({ ...c })), id, own: true, from: word(from, 28, 'a friend'), price: E.analyse(r).fair }; s.recipes.push(x); return x; }
-globalThis.FRIENDS = { wrap, unwrap, read, plain, dishOut, dishIn, brief, PARTS, MOST, score, rank, cleanNames, challengeOut, placeOut, visit, borrow, HEAD };
+globalThis.FRIENDS = { wrap, unwrap, read, plain, dishOut, dishIn, brief, PARTS, MOST, score, rank, cleanNames, challengeOut, placeOut, placeData, placeIn, visit, borrow, HEAD };
 })();
