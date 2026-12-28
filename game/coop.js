@@ -151,7 +151,7 @@ function board(b) {
   const first = !T.board, was = T.board?.open; T.board = b;
   if (T.fresh) { T.fresh = false; const s = T.room, x = T.kitchen; Object.assign(s, { name: x.name, custom: x.custom, recipes: x.recipes, menu: x.recipes.map(r => r.id), guided: 0, seenHelp: { taught: 1, service: 1 }, crew: [], day: b.day }); s.stats.served = 9; if (!ctx.borrowed) { ctx.borrow(s); } else if (!pass()) ctx.borrow(s); }
   const s = S(); s.day = b.day; s.relaxed = b.relaxed; const cooking = pass() && V().made && !T.plate; if (!cooking) s.pantry = { ...b.stock }; else for (const id in b.stock) if (!V().made.used.some(k => V().made.recipe.comps[k].ing === id)) s.pantry[id] = b.stock[id];
-  if (first) { closeSheet(); T.fresh = false; people(); X.play(s.room.music); X.fx('door'); ctx.go('shift', 'watch'); }
+  if (first) { closeSheet(); T.fresh = false; people(); X.play(BAND.pick(s), s.seed); X.fx('door'); ctx.go('shift', 'watch'); }
   if (b.open && was === false) { T.over = null; T.did = []; T.faces.clear(); X.fx('door'); }
   const v = pass(), t = v && b.tickets.find(t => t.key === v.queue[0]?.key);
   if (v && v.phase !== 'result' && (!t || t.by !== T.id)) { const gone = !t; home(); X.fx('sad'); toast(gone ? 'They gave up waiting.' : 'That guest went back to the line.'); }

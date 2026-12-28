@@ -192,7 +192,7 @@ function newGame({ name, cuisines, color, home = 'newyork', type = 'restaurant',
     v: 1, folk: 1, guided: 1, name: text(name, 28) || 'From Scratch', cuisines, day: 1, cash: 120, tab: 0, rep: 10, seed,
     recipes, custom: {}, menu: recipes.slice(0, 3).map(r => r.id), pantry: {}, fresh: {}, me: LIFE.newMe(seed), loan: null, partners: [], ask: null,
     regulars: {}, crew: [], candidates: null, place: 'home', home: has(D.CITIES, home) ? home : 'newyork', away: {}, chapter: 0, mastery: { prep: 0, cook: 0, season: 0, plate: 0 }, owned: [],
-    room: { wall: '#ffd9a0', wall2: '#ffc878', pattern: 'plain', floor: 'boards', floorColor: '#a8623a', sign: color || '#e2452e', counter: '#7a2e4d', uniform: '#ffffff', music: 'soul', items: [['table', -2.7, -2.7, '#c8743c'], ['stool', -3.5, -2.4, '#e2452e'], ['stool', -1.95, -2.9, '#e2452e']].map(([type, x, y, c]) => ({ type, x, y, color: c, size: 1, turn: 0 })) },
+    room: { wall: '#ffd9a0', wall2: '#ffc878', pattern: 'plain', floor: 'boards', floorColor: '#a8623a', sign: color || '#e2452e', counter: '#7a2e4d', uniform: '#ffffff', music: 'house', items: [['table', -2.7, -2.7, '#c8743c'], ['stool', -3.5, -2.4, '#e2452e'], ['stool', -1.95, -2.9, '#e2452e']].map(([type, x, y, c]) => ({ type, x, y, color: c, size: 1, turn: 0 })) },
     biz: TOWN.newBiz(has(TOWN.TYPES, type) ? type : 'restaurant'), drinks: {}, poured: {}, brand: null, towns: {}, mem: {}, types: {}, goods: {}, news: [], fr: null, offer: null, bills: 0,
     stats: { served: 0, happy: 0, invented: 0 }, history: [], won: false, relaxed: false, seenHelp: {},
   };

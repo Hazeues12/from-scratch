@@ -237,7 +237,7 @@ const DECOR = [
 ].map(([id, name, cost, color]) => ({ id, name, cost, color }));
 const PATTERNS = { plain: 'Plain', stripes: 'Stripes', tiles: 'Tiles', dots: 'Dots', brick: 'Brick', waves: 'Waves' };
 const FLOORS = { boards: 'Boards', checks: 'Checkerboard', concrete: 'Concrete', terrazzo: 'Terrazzo' };
-const MUSIC = { off: 'No music', soul: 'Slow soul', bounce: 'Kitchen bounce', night: 'Night radio', island: 'Easy island' };
+const MUSIC = { off: 'No music', house: 'Goes with the menu', soul: 'Slow soul', bounce: 'Kitchen bounce', night: 'Night radio', island: 'Easy island' };
 
 // More ways to say the same thing, so guests do not repeat themselves.
 Object.entries({

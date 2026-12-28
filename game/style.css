@@ -122,3 +122,5 @@ nav{margin-inline:-16px;padding-inline:16px}.foot{margin-inline:-16px;padding-in
 .sheetlike .sheetlike{background:#ffc52e33}
 
 .trade{display:grid;gap:8px}.trade.b2,.trade.b4{grid-template-columns:repeat(2,minmax(0,1fr))}.trade.b3{grid-template-columns:repeat(3,minmax(0,1fr))}.trade.b5{grid-template-columns:repeat(3,minmax(0,1fr))}.trade.b5 button{font-size:14.5px;line-height:1.15}.trade button{min-height:56px;padding:8px 6px;touch-action:manipulation}.trade.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.tg{border-radius:10px;padding:8px 6px;font-weight:800;font-size:14.5px;text-align:center;background:var(--paper)}.tg.s1{background:#2f8a3e;color:#fff}.tg.s2{background:#c8402a;color:#fff}
+
+[data-screen=photo]{--split:56%}[data-screen=photo] #view{touch-action:none}.shot{display:block;max-width:100%;max-height:52vh;margin:0 auto;border-radius:14px}.bigcode{font-family:var(--sign);font-size:52px;line-height:1.1;letter-spacing:.06em;text-align:center;font-weight:800}
