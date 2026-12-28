@@ -204,7 +204,7 @@ const menuSlots = s => 3 + ['menu4','menu5','menu6'].filter(u => s.owned.include
 const burners = s => Math.max(1, 1 + ['burner2','burner3'].filter(u => s.owned.includes(u)).length - (UPKEEP.down(s, 'stove') ? 1 : 0));
 const finished = (s, effect) => s.place === 'home' && D.REGULARS.some(r => r.effect === effect && s.regulars[r.id]?.done);
 const level = xp => xp >= 30 ? 3 : xp >= 15 ? 2 : xp >= 5 ? 1 : 0;
-const ambience = s => clamp(s.room.items.length * 1.1, 0, 12) + (s.room.music !== 'off' ? 1 : 0);
+const ambience = s => clamp((s.room.items.length + (globalThis.WALLS?.of(s.room).length || 0)) * 1.1, 0, 12) + (s.room.music !== 'off' ? 1 : 0);
 const rent = s => Math.round(((s.place === 'home' ? 16 + Math.min(24, Math.floor(Math.max(0, s.rep - 15) * .34)) : spot(s).rent) + s.biz.size * 6) * TOWN.typeOf(s).rent * CITY.rent(s) * SAGA.rent(s));
 const seats = s => 7 + (s.owned.includes('seats1') ? 3 : 0) + (s.owned.includes('seats2') ? 4 : 0) + s.biz.size * 3;
 // friends working your shift bring people with them: half as many guests again for each

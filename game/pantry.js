@@ -222,6 +222,7 @@ Steamed bun|starch|0.7|round|bun|#fffaf0|0200000|ea|x base bready m:TP
 Croissant|starch|0.9|round|croissant|#d98f3a|1100004|eu|x base bready m:BR
 Bagel|starch|0.7|ring|ringbun|#c98238|1100000|na|x base bready m:BGR
 Puff pastry|starch|0.7|slab|sheets|#e9c078|1000004|eu|x base m:BD
+Choux puffs|starch|0.8|round|bun|#dca04a|1100003|eu|x base m:B
 Filo|starch|0.7|leaf|sheets|#f6e3b6|1000001|me eu|x base m:B
 Rice paper|starch|0.4|round|flat|#f4f6f0|0000000|se|x base m:RD
 Waffle|starch|0.8|round|waffle|#d99a3c|0200002|eu na|x base m:BR

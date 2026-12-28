@@ -76,10 +76,14 @@ dumplingwrap|pull|10|Roll the wrappers|Thin at the edge, thick in the middle.
 brioche|pull|6|Fold the brioche|The butter goes in last, and it will look like a mistake for ten minutes.
 bread|pull|8|Fold the bread dough|If it springs back slowly, it is ready.
 dough|toss|8|Toss the dough|Use your knuckles, not your fingertips.
-tortilla|toss|10|Press the tortillas|The first one is always for the cook.
+tortilla|press|10|Press the tortillas|The first one is always for the cook.
 flourtortilla|toss|10|Stretch the flour tortillas|Lard. The answer is lard.
 filo|stretch|8|Stretch the strudel dough|Take off your rings first. Every grandmother says so, because it is true.
-puffpastry|pull|6|Fold the puff pastry|Six folds makes more than seven hundred layers of butter.
+puffpastry|laminate|6|Fold the puff pastry|Six folds makes more than seven hundred layers of butter.
+croissant|laminate|6|Fold the croissants|Three folds is enough here. More than that and the layers get too thin to lift.
+chouxpuffs|pipe|8|Pipe the choux|There is no yeast and no baking powder in it. Steam does all the work.
+mochi|pound|8|Pound the mochi|Keep one hand wet. Everything else in the room will stick.
+paratha|laminate|8|Fold the paratha|Ghee between the layers, then roll it out again.
 naan|toss|8|Slap out the naan|Wet hands, hot oven, no fear.
 pita|toss|8|Roll the pita|It puffs because the water inside turns to steam.`.split('\n').forEach(l => { const [id, kind, n, name, tip] = l.split('|'); if (has(D.ING, id)) MAKES[id] = { id, kind, n: +n, name, tip }; });
 const TIRED = 6, batchCost = (s, id) => r2(Math.max(.5, MAKES[id].n * D.ING[id].price * .5));

@@ -181,6 +181,7 @@ pita|The pocket is steam. A very hot oven puffs it like a balloon.
 flourtortilla|Northern Mexico’s. Wheat came with the Spanish, and it grew better than corn up there.
 paratha|Folded with ghee and rolled again, so it comes apart in layers.
 steamedbun|The Chinese story says a general made them in the shape of heads, to fool a river spirit.
+chouxpuffs|Choux is the French word for cabbages, which is what they look like.
 croissant|From Vienna, not France. The Austrian kipferl arrived in Paris around 1838 and learned about butter.
 bagel|Boiled, then baked. A Kraków document mentions them in 1610.
 lapcheong|The name means sausage of the twelfth month, when the cold dry wind was right for curing it. Sweet, and scented with rice wine.
