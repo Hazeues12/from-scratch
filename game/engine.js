@@ -205,13 +205,13 @@ const burners = s => Math.max(1, 1 + ['burner2','burner3'].filter(u => s.owned.i
 const finished = (s, effect) => s.place === 'home' && D.REGULARS.some(r => r.effect === effect && s.regulars[r.id]?.done);
 const level = xp => xp >= 30 ? 3 : xp >= 15 ? 2 : xp >= 5 ? 1 : 0;
 const ambience = s => clamp(s.room.items.length * 1.1, 0, 12) + (s.room.music !== 'off' ? 1 : 0);
-const rent = s => Math.round(((s.place === 'home' ? 16 + Math.min(24, Math.floor(Math.max(0, s.rep - 15) * .34)) : spot(s).rent) + s.biz.size * 6) * TOWN.typeOf(s).rent * CITY.rent(s));
+const rent = s => Math.round(((s.place === 'home' ? 16 + Math.min(24, Math.floor(Math.max(0, s.rep - 15) * .34)) : spot(s).rent) + s.biz.size * 6) * TOWN.typeOf(s).rent * CITY.rent(s) * SAGA.rent(s));
 const seats = s => 7 + (s.owned.includes('seats1') ? 3 : 0) + (s.owned.includes('seats2') ? 4 : 0) + s.biz.size * 3;
 // friends working your shift bring people with them: half as many guests again for each
 let mates = 0;
-const guestCount = s => s.day === 1 ? 3 : Math.round(crowdOf(s) * (1 + mates * .5)), crowdOf = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s) + ROOTS.crowd(s)) * TOWN.draw(s).all * LIFE.crowdMult(s) * ROOTS.mult(s)));
+const guestCount = s => s.day === 1 ? 3 : Math.round(crowdOf(s) * (1 + mates * .5)), crowdOf = s => s.day === 1 ? 3 : Math.max(2, Math.round((Math.min(seats(s), 4 + Math.floor(s.rep / 10) + s.biz.size * 1.5) + (finished(s, 'crowd') ? 1 : 0) + spot(s).crowd + LIFE.extraPlates(s) + STORY.buzz(s) + ROOTS.crowd(s) + SAGA.crowd(s)) * TOWN.draw(s).all * LIFE.crowdMult(s) * ROOTS.mult(s) * SAGA.mult(s)));
 const portions = (s, r) => r.comps.length ? Math.min(...r.comps.map(c => s.pantry[c.ing] || 0)) : 0;
-const menuRecipes = s => s.menu.map(id => s.recipes.find(r => r.id === id)).filter(Boolean);
+const menuRecipes = s => SAGA.menu(s, s.menu.map(id => s.recipes.find(r => r.id === id)).filter(Boolean));
 const patienceFor = (s, who) => (82 + ambience(s) * 1.5 + (finished(s, 'patience') ? 18 : 0)) * TOWN.typeOf(s).patience * (worker(s, 'server') ? 1.2 : 1) * (who ? TOWN.WHO[who].patience : 1) * LIFE.linger(s);
 const doneZone = s => { const w = .17 + level(s.mastery.cook) * .02 + (s.owned.includes('stove') ? .04 : 0) + (finished(s, 'burner') ? .04 : 0) - (UPKEEP.down(s, 'stove') ? .05 : 0); return [.82 - w / 2, .82 + w / 2]; };
 
@@ -346,7 +346,7 @@ function judge(s, order, made) {
   if (order.was && right && price > order.was * 1.07) { sat -= 4; why.push([-8, `It was $${order.was.toFixed(2)} last time.`]); }
   if (order.seat) { sat += 3; why.push([4, `You kept my seat ${LIFE.PLACE[order.seat]}.`]); }
   if (made.form) { sat += made.form * 4; if (made.form < -.5) why.push([-7, 'You look tired. It tastes tired.']); }
-  const more = LIFE.plateBoost(s, order, made.recipe, info, plates); sat += more.sat; why.push(...more.why);
+  const more = LIFE.plateBoost(s, order, made.recipe, info, plates); sat += more.sat; why.push(...more.why); const sp = SAGA.boost(s, info); more.pay *= sp.pay; sat += sp.sat; why.push(...sp.why);
   const town = CITY.judge(s, order, made, right); sat += town.sat; why.push(...town.why);
   const side = CRAFT.judge(made.side); sat += side.sat; why.push(...side.why);
   const hand = ROOTS.judge(made.hand); sat += hand.sat; why.push(...hand.why);
@@ -390,7 +390,7 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   const fr = TOWN.franchiseNight(s, r), royalty = round2(fr.royalty - fr.support), sat = own ? own.sat : served.length ? Math.round(avg('sat')) : 0; news.push(...fr.news);
   for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], b = branches.find(b => b.id === id); news.push(...TOWN.crewNight(s, p, { sat: b ? b.sat : sat || 60, name: spot(s, id).name }, r)); }
   for (const id of placeIds(s)) { const b = branches.find(b => b.id === id); news.push(...LIFE.goalNight(s, id === s.place ? s : s.away[id], { sat: b ? b.sat : sat })); }
-  const tonight = LIFE.planNight(s, r); news.unshift(...CITY.night(s, own ? [] : served), ...tonight.news); LIFE.workNight(s, { plates: own ? 0 : plates, lost: log.filter(g => g.lost && !g.balk).length, sat, off: !!off });
+  const saga = SAGA.night(s, log, own, r); news.push(...saga.news); const tonight = LIFE.planNight(s, r); news.unshift(...CITY.night(s, own ? [] : served), ...tonight.news); LIFE.workNight(s, { plates: own ? 0 : plates, lost: log.filter(g => g.lost && !g.balk).length, sat, off: !!off });
   news.unshift(...ROOTS.night(s, r)); const days = DAYS.night(s, r), land = ESTATE.night(s, r); news.unshift(...land.news, ...days.news); news.unshift(...STORY.night(s)); delete s.night;
   let fine = 0; if (s.day > 8 && s.day % 10 === 8) for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], v = TOWN.inspect(s, p, id === 'home' ? s.name : spot(s, id).name); fine += v.fine; if (v.fine) p.rep = Math.max(0, p.rep - 3); if (id === s.place || v.fine) news.push(v.text); }
   const pours = BRAND.tapNight(s, s, own ? own.guests : plates), label = BRAND.night(s, r); news.push(...label.news);
@@ -400,7 +400,7 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   const shift = s.shift || 0; delete s.shift; const utilities = round2(utility(own ? own.guests : plates, s) + (LIFE.hotFridge(s) ? 2 : 0));
   // what the people who stayed ordered after dinner, and anything else that turned up tonight
   const sat2 = log.filter(g => g.tab > 0), tabs = round2(sat2.reduce((a, g) => a + g.tab, 0)), purse = STORY.takings(s), found = round2(purse.reduce((a, x) => a + x[1], 0));
-  const before = round2(sales + tips + shelf + shift + tabs + found + tonight.cash + pours.cash + label.cash + land.cash - land.per - days.cost - cost - wages - utilities - groceries - bills + others + royalty), extra = [...(tabs ? [[`Coffee and dessert, ${sat2.length} table${sat2.length === 1 ? '' : 's'}`, tabs]] : []), ...purse, ...(tonight.cash ? [[tonight.label, tonight.cash]] : []), ...(pours.cash ? [[`${pours.n} drinks. Best seller, ${pours.top}`, pours.cash]] : []), ...(label.cash ? [[label.sold ? `${label.sold} ${s.brand.name} products sold to shops` : `${s.brand.name}, running cost`, label.cash]] : []), ...(land.n ? [[`${land.n} propert${land.n === 1 ? 'y' : 'ies'}`, land.cash]] : []), ...(land.per ? [['Mortgage payments', -land.per]] : []), ...(days.cost ? [[days.label, -days.cost]] : []), ...LIFE.dues(s, before)], more = round2(extra.reduce((a, x) => a + x[1], 0));
+  const before = round2(sales + tips + shelf + shift + tabs + found + saga.cash + tonight.cash + pours.cash + label.cash + land.cash - land.per - days.cost - cost - wages - utilities - groceries - bills + others + royalty), extra = [...(tabs ? [[`Drinks, coffee and dessert, ${sat2.length} table${sat2.length === 1 ? '' : 's'}`, tabs]] : []), ...purse, ...saga.extra, ...(tonight.cash ? [[tonight.label, tonight.cash]] : []), ...(pours.cash ? [[`${pours.n} drinks. Best seller, ${pours.top}`, pours.cash]] : []), ...(label.cash ? [[label.sold ? `${label.sold} ${s.brand.name} products sold to shops` : `${s.brand.name}, running cost`, label.cash]] : []), ...(land.n ? [[`${land.n} propert${land.n === 1 ? 'y' : 'ies'}`, land.cash]] : []), ...(land.per ? [['Mortgage payments', -land.per]] : []), ...(days.cost ? [[days.label, -days.cost]] : []), ...LIFE.dues(s, before)], more = round2(extra.reduce((a, x) => a + x[1], 0));
   s.cash = round2(s.cash + sales + tips + shelf + shift - cost - wages - utilities + others + royalty - fine + more);
   const profit = round2(sales + tips + shelf + shift - cost - wages - utilities - groceries - bills + more), total = round2(profit + others + royalty); s.best = Math.max(s.best || 0, total);
   let repaid = 0; if (s.tab > 0 && total > 0) { repaid = round2(Math.min(s.tab, total * .25, Math.max(0, s.cash - 30))); s.tab = round2(s.tab - repaid); s.cash = round2(s.cash - repaid); }
@@ -424,10 +424,10 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   for (const b of branches) if (!b.open || b.sat < 60) tipsOut.push(`${b.name}: ${b.why}`);
   if (own) tipsOut.unshift(own.why); else if (served.length && LIFE.route(s).steps > 18) tipsOut.push('You spent the night walking. Move the stations closer together under Store, Kitchen.');
   if (!own && LIFE.form(s) < -.3) tipsOut.unshift('You are worn out, and it shows on the plates. Get an early night, or let a manager take one.');
-  const full = log.filter(g => g.stay === 'full').length; if (full) tipsOut.push(`${full} guest${full > 1 ? 's' : ''} wanted to sit down but every seat was taken. They would have ordered dessert. Another table would help.`);
+  const full = log.filter(g => g.stay === 'full').length; if (full) tipsOut.push(`${full} guest${full > 1 ? 's' : ''} wanted to sit down but every seat was taken. That is about $${(full * Math.max(3, sat2.length ? tabs / sat2.length : 0)).toFixed(0)} in drinks and dessert. Add a table, or keep the tables moving under Tonight.`);
   if (!tipsOut.length) tipsOut.push('A clean night. Nothing held you back.');
   const by = {}; served.forEach(g => (by[g.dish] ||= []).push(g.sat)); const best = Object.entries(by).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]).sort((a, b) => b[1] - a[1])[0];
-  const report = { day: s.day, sales, tips, shelf, sold: sh.sold, shelfTop: sh.top, bills, royalty, units: fr.units, rent: cost, wages, groceries, utilities, shift, supper, extra, waste, profit, repaid, loan, total, others, branches, off: !!off, cleared: log.filter(g => g.ate === 'all').length, pushed: log.filter(g => g.ate === 'left').length, ate: log.filter(g => ['regular', 'lunch', 'tired', 'cozy'].includes(g.stay)).length, served: own ? own.guests : plates, lost, avg: sat, best, news: news.slice(0, 6), holiday: now.hol?.name || '', place: me.name, tipsOut: tipsOut.slice(0, 3) };
+  const report = { day: s.day, sales, tips, shelf, sold: sh.sold, shelfTop: sh.top, bills, royalty, units: fr.units, rent: cost, wages, groceries, utilities, shift, supper, extra, waste, profit, repaid, loan, total, others, branches, off: !!off, cleared: log.filter(g => g.ate === 'all').length, pushed: log.filter(g => g.ate === 'left').length, ate: log.filter(g => ['regular', 'lunch', 'tired', 'cozy'].includes(g.stay)).length, served: own ? own.guests : plates, lost, avg: sat, best, news: news.slice(0, 6), holiday: now.hol?.name || '', place: me.name, tipsOut: tipsOut.slice(0, 3), saga: saga.stories };
   s.news = [...news.map(t => ({ day: s.day, t })), ...(s.news || [])].slice(0, 24);
   s.history.push({ day: s.day, profit, total, avg: report.avg, rep: Math.round(s.rep) }); if (s.history.length > 60) s.history.shift();
   s.day++; s.candidates = null; for (const id in s.away) s.away[id].candidates = null;
@@ -504,7 +504,7 @@ function checkSave(s) {
     if (!has(D.CITIES, s.home)) s.home = 'newyork'; s.chapter = clamp(Math.floor(s.chapter ?? (s.won ? 1 : 0)) || 0, 0, CHAPTERS.length);
     const away = s.away && typeof s.away === 'object' ? s.away : {}; s.away = {}; if (!spot(s, s.place ||= 'home')) s.place = 'home';
     for (const id of Object.keys(away)) { const p = away[id]; if (id !== s.place && spot(s, id) && p && Number.isFinite(p.rep) && p.room && Array.isArray(p.room.items)) s.away[id] = { rep: p.rep, room: p.room, owned: Array.isArray(p.owned) ? p.owned : [], menu: book(p.menu), pantry: p.pantry || {}, fresh: p.fresh && typeof p.fresh === 'object' ? p.fresh : {}, crew: team(p.crew), candidates: null, biz: TOWN.fixBiz(p.biz) }; }
-    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); s.recipes.forEach(fixLook);
+    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); s.recipes.forEach(fixLook);
     return s.recipes.length ? s : null;
   } catch { return null; }
 }
