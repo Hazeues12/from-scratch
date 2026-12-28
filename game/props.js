@@ -10,7 +10,10 @@ function parse(buf) {
   const im = j.images[0], b = j.bufferViews[im.bufferView]; return [g, new Blob([new Uint8Array(buf, at + (b.byteOffset || 0), b.byteLength)], { type: im.mimeType })];
 }
 async function load(id) {
-  const res = await fetch(`props/${FILES[id]}.glb`); if (!res.ok) throw Error(res.status); const [geo, pic] = parse(await res.arrayBuffer()), url = URL.createObjectURL(pic), img = new Image(); img.src = url; await img.decode(); URL.revokeObjectURL(url);
+  const res = await fetch(`props/${FILES[id]}.glb`); if (!res.ok) throw Error(res.status); const [geo, pic] = parse(await res.arrayBuffer()); let url, img;
+  try { url = URL.createObjectURL(pic); img = new Image(); img.src = url; await img.decode(); }
+  catch (e) { geo.dispose(); throw e; }
+  finally { if (url) URL.revokeObjectURL(url); }
   const map = new T.Texture(img); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.needsUpdate = true; geo.userData.keep = true; ready[id] = { geo, mat: new T.MeshStandardMaterial({ map, roughness: .89, metalness: 0 }) };
 }
 const start = () => Promise.all(Object.keys(FILES).map(id => load(id).catch(() => {}))).then(() => { if (Object.keys(ready).length) listeners.forEach(f => f()); });
