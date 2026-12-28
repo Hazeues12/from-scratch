@@ -17,11 +17,11 @@ const newId = () => 'x' + Date.now().toString(36) + Math.random().toString(36).s
 const showSheet = h => { sheet.innerHTML = `<div class="stack" role="dialog" aria-modal="true">${h}</div>`; sheet.hidden = false; sheet.querySelector('button,input')?.focus(); };
 const closeSheet = () => { sheet.hidden = true; sheet.innerHTML = ''; };
 
-const streetOf = s => ({ name: s.name, color: s.room.sign, rep: s.rep, sky: D.REGIONS[E.spot(s).region].sky, type: s.biz.type, front: s.biz.front, hatch: LIFE.hatchOf(s), size: s.biz.size, now: TOWN.today(s), city: CITY.idOf(s) });
+const streetOf = s => ({ name: s.name, color: s.room.sign, rep: s.rep, sky: D.REGIONS[E.spot(s).region].sky, type: s.biz.type, front: s.biz.front, hatch: LIFE.hatchOf(s), size: s.biz.size, now: TOWN.today(s), city: CITY.idOf(s), near: s.street?.near });
 const P = PANELS({ get S() { return S; }, btn, bar, esc, usd, toast, render: x => render(x), save, showSheet, closeSheet, newId, street: () => W.buildStreet(streetOf(S)), inside: () => W.buildRoom(S), unselect() { sel = null; W.mark(null); }, equipment: () => TAB.shop(), room: z => TAB.room(z), after: () => Q, shelf: () => Z, deed: (id, b, area, k) => Y.G.deed(id), hood: (a, b) => Y.G.hood(a, b), cookWith(id) { A.lab({}); A.ing({ id }); }, invent(q) { A.lab({}); lab.q = q; A.invent(); } });
 const Z = SHELF({ get S() { return S; }, btn, bar, esc, usd, toast, render: x => render(x), save, showSheet, closeSheet, img: P.img, chips: P.chips, pics() { W.thumbs(document.body, P.TH); } }), fold = Z.fold;
 // a cook-off borrows the kitchen with a clean slate in place of your restaurant. Yours is put back untouched.
-let real; const Y = MORE({ get S() { return S; }, btn, bar, esc, usd, toast, render: x => render(x), save, showSheet, closeSheet, newId, img: P.img, chips: P.chips, fold: Z.fold, pics() { W.thumbs(document.body, P.TH); }, go: (a, b) => go(a, b), room: () => TAB.room(), picked: () => sel != null, co: () => CO, unselect() { sel = null; W.mark(null); }, onStreet: () => screen === 'hub' && tab === 'street', toYou() { tab = was.town = 'you'; screen !== 'hub' && go('hub', 'room'); }, cookoff });
+let real; const Y = MORE({ sheet, street: () => { if (S) W.buildStreet(streetOf(S)); }, get S() { return S; }, btn, bar, esc, usd, toast, render: x => render(x), save, showSheet, closeSheet, newId, img: P.img, chips: P.chips, fold: Z.fold, pics() { W.thumbs(document.body, P.TH); }, go: (a, b) => go(a, b), room: () => TAB.room(), picked: () => sel != null, co: () => CO, unselect() { sel = null; W.mark(null); }, onStreet: () => screen === 'hub' && tab === 'street', toYou() { tab = was.town = 'you'; screen !== 'hub' && go('hub', 'room'); }, cookoff });
 // what is broken or about to be, where you can see it before you open
 const gearRow = id => { const g = UPKEEP.GEAR[id], c = UPKEEP.cost(S, id), bad = UPKEEP.down(S, id), v = UPKEEP.cond(S, id); return `<div class="row between"><span class="grow"><b>${g.name}</b> <span class="small">${UPKEEP.words(S, id)}</span>${bad ? `<br><span class="small dim">${g.means}</span>` : ''}</span>${bad || v <= 95 ? btn('service', `${bad ? 'Repair' : 'Service'}, $${c}`, '', `data-id="${id}" aria-label="${bad ? 'Repair' : 'Service'}: ${g.name}, $${c}"${S.cash < c ? ' disabled' : ''}`) : ''}</div>`; };
 const fixCard = () => { const L = UPKEEP.due(S); return L.length ? `<div class="sheetlike stack">${L.map(gearRow).join('')}</div>` : ''; };
@@ -31,6 +31,7 @@ const CO = COOP.ui({ get S() { return S; }, get V() { return V; }, get real() { 
   inRoom: () => ['service', 'shift'].includes(screen) || screen === 'hub' && tab === 'tonight', sync: L => syncGuests(L), faces: g => faces(g), served: (...a) => served(...a), lost: g => lose(g), over() { if (V?.phase === 'idle' && nobody()) endNight(); }, returned() { syncGuests(); if (V.phase === 'idle' && V.queue.length === 1) greet(); else keepNight(); },
   borrow(s) { if (real === undefined) { Y.leave(); real = S; } s.me.look = real ? { ...real.me.look } : s.me.look; s.me.seed = real?.me.seed || s.me.seed; S = s; W.setHour(TABLE.OPEN); W.buildRoom(S); W.buildStreet(streetOf(S)); }, keep() { if (real) X.save(real); }, has: r => real?.recipes.some(x => x.comps.length === r.comps.length && x.comps.every(c => r.comps.some(y => y.ing === c.ing && y.m === c.m))),
   help(g) { V = { contest: true, help: true, coming: [], queue: [g], next: 0, log: [], phase: 'idle', total: 1, stories: [], hot: 0, form: 0, sat: 0 }; go('service', 'guest'); greet(); }, drop() { V = null; $('.rail')?.remove(); X.stove(0, 0, 0); },
+  gather: () => send(), save: () => save(), job(o) { V = { contest: true, help: true, job: o, coming: [], queue: [o.g], next: 0, log: [], total: 1, stories: [], hot: 0, form: 0, sat: 0, pick: o.pick, swap: {}, look: {}, skip: new Set(), used: o.used, plates: 1, cutScores: [], made: { recipe: o.recipe, used: o.used, plates: 1, fresh: 1, swaps: 0, hand: [], touch: [], form: 0, prep: 100, cook: 100, salt: 0, plate: 0 } }; o.k = 0; V.cuts = cutsOf(o.recipe); go('service', 'guest'); W.startPlate(o.recipe.vessel); begin(o.list[0]); },
   react(sat, right, line) { const g = need(); V.res.stay = seatPlan(g, V.made, sat, right); g.mood = moodOf(sat); react(g, sat, V.res.stay, line, right || sat >= 40); render(true); },
   giveBack() { endCookoff(); closeSheet(); W.setHour(10.5); if (!S) { W.buildStreet({ name: 'The Corner Pot', color: '#dc3a24' }); return go('title', 'street'); } enter(); } });
 const K = CRAFT.ui({ get S() { return S; }, get V() { return V; }, btn, esc, usd, toast, render: x => render(x), go: (a, b) => go(a, b), X, W, self: () => K, done(r) { V.made.side = r; serveIt(); }, open() { K.stopBake(); save(); openDoors(); } });
@@ -207,7 +208,7 @@ function nextGuest() {
   if (nobody()) return endNight();
   if (!V.queue.length) V.next = 0; if (V.queue.length) greet(); else { W.setView('watch'); render(); }
 }
-function greet() { const g = need(); if (!g) return; keepNight(); V.phase = 'order'; V.pick = null; V.swap = {}; V.look = {}; V.skip = new Set(); V.asked = V.chat = false; if (V.duel) V.pick = V.recipe; W.setView('guest'); say(g.order.line, called(g)); syncGuests(); render(true); }
+function greet() { const g = need(); if (!g) return; keepNight(); V.phase = 'order'; V.pick = null; V.jobs = V.plan ? { ...V.plan } : null; V.got = null; V.swap = {}; V.look = {}; V.skip = new Set(); V.asked = V.chat = false; if (V.duel) V.pick = V.recipe; W.setView('guest'); say(g.order.line, called(g)); syncGuests(); render(true); }
 const called = g => g.reg ? g.reg.name : g.name ? `${g.name}, ${TOWN.WHO[g.who].name.toLowerCase()}` : g.who ? TOWN.WHO[g.who].name : '';
 // they read the menu first. If every dish costs more than they carry, they leave.
 const balks = g => !g.reg && !g.crit && g.who && E.menuRecipes(S).every(r => r.price > E.analyse(r, S.custom).fair * TOWN.WHO[g.who].budget);
@@ -219,17 +220,34 @@ function useStock(r) { V.used.forEach(k => { const id = r.comps[k].ing; S.pantry
 function startDish() {
   V.side = null;  const r = cooked(); V.used = r.comps.map((_, k) => k).filter(k => !V.skip.has(k) && (S.pantry[r.comps[k].ing] || 0) > 0); if (!V.used.length) return toast('There is nothing left to cook with.');
   V.plates = Math.max(1, Math.min(need().party || 1, ...V.used.map(k => S.pantry[r.comps[k].ing]))); const fresh = E.freshOf(S, V.used.map(k => r.comps[k].ing)); V.before = { ...S.pantry }; useStock(r); V.made = { recipe: r, used: V.used, plates: V.plates, fresh, swaps: Object.keys(V.swap).length, hand: V.contest ? [] : ROOTS.use(S, V.used.map(k => r.comps[k].ing), 0), touch: [], form: V.form, prep: 100, cook: 100, salt: 0, plate: 0 }; say(''); W.startPlate(r.vessel); if (V.help) CO.began(); V.way = LIFE.route(S, { comps: V.used.map(k => r.comps[k]) });
-  const all = V.used.map(k => E.ing(r.comps[k].ing, S.custom)), dough = all.find(i => STOVE.KNEAD.has(i.id)); V.cuts = [...(dough ? [{ ...dough, knead: 1 }] : []), ...all.filter(i => i.cut).slice(0, dough ? 1 : 2)]; V.cutScores = []; phase('prep');
+  V.cuts = cutsOf(r); V.cutScores = []; V.begun = {}; if (CO.host && !V.contest) CO.handOut(); phase('prep');
+}
+const cutsOf = r => { const all = V.used.map(k => E.ing(r.comps[k].ing, S.custom)), dough = all.find(i => STOVE.KNEAD.has(i.id)); return [...(dough ? [{ ...dough, knead: 1 }] : []), ...all.filter(i => i.cut).slice(0, dough ? 1 : 2)]; };
+// a job on somebody else's dish: send what you did, then the next one, then back to the line
+function jobStep() { const j = V.job; CO.jobSay(j.list[j.k]); const nx = j.list[++j.k]; nx ? begin(nx) : (X.fx('ding'), CO.home()); }
+// your own part first, then whatever your friends still have. True while there is something left to do before the plate goes out
+const AFTERP = { prep: 'cook', cook: 'season', season: 'plate' };
+function gather() {
+  for (const p of ['prep', 'cook', 'season', 'plate']) { if (V.begun[p]) continue; if (!V.jobs?.[p]) { begin(p); return true; } if (V.got?.[p]) takeJob(p, V.got[p]); else { V.phase = 'wait'; V.waitFor = p; V.walk = V.auto = null; W.setView('galley'); render(true); return true; } }
+  return false;
+}
+// what a friend did on yours
+function takeJob(p, r) {
+  delete V.jobs[p]; V.begun[p] = 1; const m = V.made; if (r.q != null) m[p] = r.q; if (r.look) V.used.forEach(k => { if (r.look[k]) V.look[m.recipe.comps[k].ing] = r.look[k]; }); if (p === 'season') { m.salt = r.salt; m.touch = r.touch; const c = .15 * r.touch.length; S.cash = E.round2(S.cash - c); S.bills = E.round2((S.bills || 0) + c); }
+  if (p === 'plate') { const a = W.autoSpots(V.used.map(k => comp(k)[0])); V.spots = {}; V.used.forEach((k, j) => V.spots[k] = r.spots[k] || a[j]); }
 }
 const helper = p => V?.duel || V?.help ? null : E.level(S.mastery[p]) > 0 ? E.worker(S, p) : null;
 // somebody has to walk there first. How far depends on where you put things.
 function phase(p) {
+  if (V.job) return jobStep(); if (V.jobs?.[p] || V.begun?.[p]) return p === 'plate' ? send() : phase(AFTERP[p]);
   const n = V.contest ? 0 : V.way.legs[p].steps; if (!n) return begin(p); const h = helper(p), t = n * LIFE.STEP * (h ? D.PERSONAS[h.persona][2].speed : 1);
   V.phase = 'walk'; V.auto = null; V.walk = { p, t, max: t, n }; if (p === 'prep' && t > .8) { W.buildKitchen(S, V.made.recipe); W.setView('kitchen'); W.walkKitchen('prep', t); } render(true);
 }
 // the time on the clock, from how much of the night is behind you
 const hourNow = () => V.contest ? 19 : SAGA.tonight(S) === 'dark' ? 22 : TABLE.hourOf(V.log.length, V.total);
 function begin(p) {
+  (V.begun ||= {})[p] = 1;
+  if (p === 'prep' && !V.contest && S.ahead?.day === S.day) { const a = S.ahead.at[V.pick.id]; if (a?.n > 0 && Number.isFinite(a.q)) { a.n--; V.made.prep = E.clamp(a.q, 0, 100); toast(`${E.text(a.by, 14) || 'A friend'} already cut this.`); return phase('cook'); } }
   V.phase = p; V.walk = null; const r = V.made.recipe; { const h = helper(p); W.dressHands(h ? PEOPLE.crewLook(E.rng, h, W.randomLook) : W.myLook(S), S.room.uniform); V.shown = 0; }
   if (p === 'prep') { if (!V.cuts.length) return phase('cook'); W.setView('cut'); W.startPlate(V.made.recipe.vessel); V.at = 0; startCutting(); }
   if (p === 'cook') {
@@ -272,14 +290,14 @@ function takeOff(k) {
 }
 function putDown(p) { if (V.phase !== 'plate' || V.auto != null || !sheet.hidden) return; const k = V.order.find(k => !V.spots[k]); if (k == null) return; V.spots[k] = { p, z: Object.keys(V.spots).length }; W.plateAdd(comp(k)[0], comp(k)[1], p, comp(k)[2], V.look[comp(k)[0].id]); X.fx('drop'); render(); }
 // some places have one more job before the plate goes out: a drink, a cone, the change
-function send() { const g = need(); V.auto = null; if (V.contest || V.side || !CRAFT.wants(S, g)) return serveIt(); W.clearStations(); K.begin(E.priceAt(S, V.made.recipe) * V.plates); }
+function send() { if (V.job) return jobStep(); if (V.jobs && gather()) return; const g = need(); V.auto = null; if (V.contest || V.side || !CRAFT.wants(S, g)) return serveIt(); W.clearStations(); K.begin(E.priceAt(S, V.made.recipe) * V.plates); }
 function serveIt() {
   const g = need(); if (V.made.plate === 0 || V.auto == null && !helper('plate')) finish('plate', E.plateScore(Object.values(V.spots).map(s => s.p)));
   if (V.help) { V.phase = 'result'; V.res = null; V.done = g; W.serve(W.dish(V.made.recipe, S.custom, V.used, V.spots)); W.setView('served'); CO.sent(); syncGuests(); say(''); return render(true); }
   V.made.patience = S.relaxed ? .8 : g.wait / g.max; if (V.contest) V.made.recipe.price = E.analyse(V.made.recipe, S.custom).fair; const j = E.judge(S, g.order, V.made); if (V.contest) { V.sat = j.sat; j.paid = j.tip = 0; if (V.duel) Y.judge(V.made, S.custom); V.phase = 'result'; V.res = j; g.mood = j.sat >= 80 ? 'love' : 'ok'; W.serve(W.dish(V.made.recipe, S.custom, V.used, V.spots)); W.setView('served'); syncGuests(); say(j.why[0]?.[1] || 'Hm.', 'The judge'); X.fx('ding'); return render(true); }
   if (!V.auto && !helper('plate') && Object.keys(V.spots).length === V.pick.comps.length && !V.skip.size) V.pick.plated = V.pick.comps.map((_, k) => V.spots[k] ? { p: V.spots[k].p.map(E.round2), z: V.spots[k].z } : null); // the picture on the menu becomes the plate you made
   const z = settle(g, V.made, V.pick, j); if (V.auto == null && !helper('season') && j.season >= 85) S.mastery.season++;
-  V.phase = 'result'; V.res = z; W.serve(W.dish(V.made.recipe, S.custom, V.used, V.spots)); W.setView('served'); syncGuests(); react(g, j.sat, z.stay, z.line, z.bites); streak(j.sat); V.before = null; V.done = g; keepNight(); render(true);
+  V.phase = 'result'; V.res = z; W.serve(W.dish(V.made.recipe, S.custom, V.used, V.spots)); W.setView('served'); syncGuests(); react(g, j.sat, z.stay, z.line, z.bites); streak(j.sat); if (CO.host) CO.praise(j.sat); V.before = null; V.done = g; keepNight(); render(true);
 }
 const moodOf = sat => sat >= 85 ? 'love' : sat >= 60 ? 'happy' : sat >= 40 ? 'ok' : 'angry';
 // where they will eat it, how it goes down, and what they eat it with
@@ -329,7 +347,7 @@ function SERVICE() {
   const g = need(); if (!g && V.phase !== 'result') return `<div class="stack"><h2>Doors are open</h2><p>${V.contest ? 'The judge is taking a seat.' : V.coming.length ? `${V.coming.length} more guest${V.coming.length === 1 ? '' : 's'} tonight. Someone is walking up now.` : `Your friends have the last ${V.out.length === 1 ? 'guest' : 'guests'}. ${esc(CO.pulse())}.`}</p></div>`;
   if (V.walk) { const h = helper(V.walk.p); return `<div class="stack"><h2>${V.walk.n} step${V.walk.n === 1 ? '' : 's'}</h2><p>${h ? esc(h.name) : 'You'} ${h ? 'walks' : 'walk'} to the ${{ prep: 'sink, the fridge and the board', cook: 'stove', season: 'seasoning', plate: 'pass' }[V.walk.p]}.${V.walk.n > 6 ? ' A better layout would help.' : ''}</p><div class="bar"><i id="auto" style="width:0"></i></div>${factNow(0)}</div>`; }
   if (V.auto != null) return `<div class="stack"><h2>${esc(helper(V.phase)?.name || 'Your crew')} is on it</h2><p>${D.STATIONS[V.phase]} for the ${esc(V.made.recipe.name)}.</p><div class="bar"><i id="auto" style="width:0"></i></div>${factNow(1)}</div>`;
-  const c = coach(); return (c ? `<div class="coach"><p>${c}</p>${btn('nocoach', 'Skip', 'plain')}</div>` : '') + (PHASE[V.phase]?.() || '');
+  if (V.phase === 'wait') return CO.waiting(); const c = coach(); return (V.job ? CO.jobHead() : '') + (c ? `<div class="coach"><p>${c}</p>${btn('nocoach', 'Skip', 'plain')}</div>` : '') + (PHASE[V.phase]?.() || '');
 }
 // the first guest of a new game is walked through one step at a time. After that you know all of it.
 const first = () => S.guided && S.day === 1 && !S.seenHelp.taught && !V.contest && V.log.length < (V.phase === 'result' ? 2 : 1), suits = r => { const o = need()?.order; return o && (o.kind === 'any' || (o.id ? o.id === r.id : E.analyse(r, S.custom).traits.includes(o.trait))); };
@@ -347,7 +365,7 @@ function personCard(p) {
 const PHASE = {
   order() {
     const g = need(); if (V.chat) return CHAT(g);
-    if (V.pick) { const r = V.pick, outs = [], now = E.freshOf(S, cooked().comps.map(c => c.ing).filter(id => S.pantry[id] > 0)); return `<div class="stack"><div class="row between"><h2>${esc(r.name)}</h2>${V.duel ? '' : btn('unpick', 'Other dish', 'plain')}</div><p class="small">Tap anything this guest does not want.</p><div class="chips">${r.comps.map((c, k) => { const i = E.ing(c.ing, S.custom), out = !(S.pantry[c.ing] > 0), sw = V.swap[k]; if (out) outs.push([k, i, sw ? E.ing(sw, S.custom) : E.swapFor(S, c.ing, cooked().comps.map(c => c.ing))]); return btn('skip', sw ? esc(E.ing(sw, S.custom).name) : esc(i.name) + (out ? ' (out)' : ''), V.skip.has(k) || out && !sw ? 'off' : '', `data-k="${k}" ${out && !sw ? 'disabled' : ''} aria-pressed="${V.skip.has(k)}"`); }).join('')}</div>${outs.filter(x => x[2]).map(([k, i, b]) => `<div class="row between small"><span>No ${esc(i.name.toLowerCase())}. ${esc(b.name)} could stand in.</span>${btn('swap', V.swap[k] ? 'Undo' : 'Swap it in', 'dark', `data-k="${k}" data-id="${b.id}"`)}</div>`).join('')}${now < 50 ? '<p class="small">Some of this is past its best. Cook it well.</p>' : ''}${btn('cook', 'Start cooking', 'go')}</div>`; }
+    if (V.pick) { const r = V.pick, outs = [], now = E.freshOf(S, cooked().comps.map(c => c.ing).filter(id => S.pantry[id] > 0)); return `<div class="stack"><div class="row between"><h2>${esc(r.name)}</h2>${V.duel ? '' : btn('unpick', 'Other dish', 'plain')}</div><p class="small">Tap anything this guest does not want.</p><div class="chips">${r.comps.map((c, k) => { const i = E.ing(c.ing, S.custom), out = !(S.pantry[c.ing] > 0), sw = V.swap[k]; if (out) outs.push([k, i, sw ? E.ing(sw, S.custom) : E.swapFor(S, c.ing, cooked().comps.map(c => c.ing))]); return btn('skip', sw ? esc(E.ing(sw, S.custom).name) : esc(i.name) + (out ? ' (out)' : ''), V.skip.has(k) || out && !sw ? 'off' : '', `data-k="${k}" ${out && !sw ? 'disabled' : ''} aria-pressed="${V.skip.has(k)}"`); }).join('')}</div>${outs.filter(x => x[2]).map(([k, i, b]) => `<div class="row between small"><span>No ${esc(i.name.toLowerCase())}. ${esc(b.name)} could stand in.</span>${btn('swap', V.swap[k] ? 'Undo' : 'Swap it in', 'dark', `data-k="${k}" data-id="${b.id}"`)}</div>`).join('')}${now < 50 ? '<p class="small">Some of this is past its best. Cook it well.</p>' : ''}${CO.host && !V.contest ? CO.split() : ''}${btn('cook', 'Start cooking', 'go')}</div>`; }
     return `<div class="stack"><div class="row between"><h2>What do they want?</h2>${V.asked ? '' : btn('ask', 'Say that again?')}</div>${g.me && !g.chatted && !V.contest && S.day > 1 && g.who !== 'courier' ? btn('chat', 'Talk with them', '', 'style="width:100%"') : ''}${g.tell ? `<p class="small"><b>${esc(g.tell)}</b></p>` : ''}${g.who ? `<p class="small">${g.party > 1 ? `<b>${g.party} plates of the same dish.</b> ` : ''}${g.visits > 1 ? `${esc(g.name)} has been here ${g.visits} times.` : `“${TOWN.WHO[g.who].line}”`}</p>` : ''}${g.spot && !V.contest && !LIFE.hasSpot(S, g.spot) ? `<p class="small">They wanted to sit ${LIFE.PLACE[g.spot]}. You do not have that yet.</p>` : ''}${E.menuRecipes(S).map(r => { const p = E.portions(S, r), any = r.comps.some(c => S.pantry[c.ing] > 0); return btn('pick', `${P.img('r:' + r.id)}<b>${esc(r.name)}</b><span>${p ? `${p} left` : any ? 'Missing some' : 'Sold out'}</span><small>${r.comps.map(c => esc(E.ing(c.ing, S.custom).name)).join(', ')}</small>`, `dish pic${first() && suits(r) ? ' fits' : ''}`, `data-id="${r.id}" ${any ? '' : 'disabled'}`); }).join('')}${V.help ? btn('coopback', 'Give them back to the line', 'plain') : btn('sorry', 'Apologize and send them off', 'plain')}</div>`;
   },
   side: () => K.view(),
@@ -488,7 +506,7 @@ document.addEventListener('input', e => { const k = e.target.dataset?.i; if (k) 
 const lean = on => { K.hold(on); Y.hold(on); }, cv = $('#view'); let drag = false, swipe = null;
 cv.addEventListener('pointerup', e => { if (!swipe) return; const { k, y } = swipe; swipe = null; if (V?.phase !== 'cook') return; y - e.clientY > 36 ? takeOff(k) : touchPan(k); }); cv.addEventListener('pointercancel', () => swipe = null);
 cv.addEventListener('pointerdown', e => {
-  X.wake(); if (screen === 'photo') { cv.setPointerCapture(e.pointerId); return PH.down(e); } if (screen === 'hub' && tab === 'street') return P.pickLot(W.pickLot(e)); if (inKitchen()) { if (Q.down(e)) cv.setPointerCapture(e.pointerId); return; } if (screen === 'hub' && inRoom()) { const k = W.pickItem(e); if (k !== sel) { sel = k; W.mark(k); render(true); } drag = k != null; if (drag) cv.setPointerCapture(e.pointerId); return; }
+  X.wake(); if (CO.move.on) { const k = W.pickItem(e); W.mark(k); sel = k; drag = k != null; if (drag) cv.setPointerCapture(e.pointerId); return; } if (screen === 'photo') { cv.setPointerCapture(e.pointerId); return PH.down(e); } if (screen === 'hub' && tab === 'street') return P.pickLot(W.pickLot(e)); if (inKitchen()) { if (Q.down(e)) cv.setPointerCapture(e.pointerId); return; } if (screen === 'hub' && inRoom()) { const k = W.pickItem(e); if (k !== sel) { sel = k; W.mark(k); render(true); } drag = k != null; if (drag) cv.setPointerCapture(e.pointerId); return; }
   if (screen === 'hub' && tab === 'map') { const id = W.pickCity(e, S); if (id) { spotSel = id; W.markCity(id); render(true); document.getElementById('at-' + id)?.scrollIntoView({ block: 'center' }); toast(E.placeIds(S).includes(id) || E.canOpen(S).includes(id) ? E.spot(S, id).name : `${D.CITIES[id].name} opens up later.`); } return; }
   if (screen !== 'service' || !V) return; if (V.phase === 'prep' && V.dough) return pushDough(); if (V.phase === 'prep') { const u = W.pickCut(e); if (u != null && u > -.1 && u < 1.1) makeCut(u); }
   if (V.phase === 'side') return K.drop();
@@ -496,7 +514,7 @@ cv.addEventListener('pointerdown', e => {
   if (V.phase === 'plate') { const p = W.pickPlate(e); if (p) putDown(p); } if (V.phase === 'cook') { const s = W.pickPan(e), k = s == null ? -1 : V.groups.findIndex(g => g.on === s); if (k >= 0) { swipe = { k, y: e.clientY }; cv.setPointerCapture(e.pointerId); } }
 });
 cv.addEventListener('pointermove', e => { if (screen === 'photo') return PH.drag(e); if (inKitchen()) return Q.move(e); if (drag && sel != null) W.dragItem(e, rm().room.items[sel]); });
-for (const n of ['pointerup', 'pointercancel']) { cv.addEventListener(n, e => { if (screen === 'photo') return PH.up(e); if (inKitchen()) return Q.up(e); if (drag) { drag = false; save(); } }); addEventListener(n, () => { pour(false); lean(false); }); }
+for (const n of ['pointerup', 'pointercancel']) { cv.addEventListener(n, e => { if (screen === 'photo') return PH.up(e); if (CO.move.on) { if (drag && sel != null) CO.move.done(sel); drag = false; sel = null; W.mark(null); return; } if (inKitchen()) return Q.up(e); if (drag) { drag = false; save(); } }); addEventListener(n, () => { pour(false); lean(false); }); }
 panel.addEventListener('pointerdown', e => { if (e.target.id === 'pour') { e.preventDefault(); X.wake(); lean(true); } if (e.target.id === 'shake') { e.preventDefault(); X.wake(); pour(true); } });
 panel.addEventListener('contextmenu', e => { if (['shake', 'pour'].includes(e.target.id)) e.preventDefault(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); if (e.target.id === 'pour' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) lean(true); } if (e.target.id === 'shake' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) pour(true); } });

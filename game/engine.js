@@ -504,7 +504,7 @@ function checkSave(s) {
     if (!has(D.CITIES, s.home)) s.home = 'newyork'; s.chapter = clamp(Math.floor(s.chapter ?? (s.won ? 1 : 0)) || 0, 0, CHAPTERS.length);
     const away = s.away && typeof s.away === 'object' ? s.away : {}; s.away = {}; if (!spot(s, s.place ||= 'home')) s.place = 'home';
     for (const id of Object.keys(away)) { const p = away[id]; if (id !== s.place && spot(s, id) && p && Number.isFinite(p.rep) && p.room && Array.isArray(p.room.items)) s.away[id] = { rep: p.rep, room: p.room, owned: Array.isArray(p.owned) ? p.owned : [], menu: book(p.menu), pantry: p.pantry || {}, fresh: p.fresh && typeof p.fresh === 'object' ? p.fresh : {}, crew: team(p.crew), candidates: null, biz: TOWN.fixBiz(p.biz) }; }
-    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); s.recipes.forEach(fixLook);
+    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); if (s.ahead && !(typeof s.ahead === 'object' && Number.isFinite(s.ahead.day) && s.ahead.at && typeof s.ahead.at === 'object')) delete s.ahead; { const k = s.street, w = v => typeof v === 'string'; if (k && !(w(k.c) && w(k.k) && Number.isInteger(k.id))) delete s.street; else if (k) k.near = (Array.isArray(k.near) ? k.near : []).filter(x => x && w(x.name) && Object.hasOwn(TOWN.TYPES, x.type)).slice(0, 2); } s.recipes.forEach(fixLook);
     return s.recipes.length ? s : null;
   } catch { return null; }
 }

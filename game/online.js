@@ -33,7 +33,9 @@ function dial(hello) {
   w.onmessage = e => { if (ws !== w) return; heard = Date.now(); if (e.data === 'pong') return; const m = hear(e.data); if (!m) return; if (m.k === 'x') { const h = on, was = seat; close(); return was ? h.lost(m.why) : h.no(m.why); } if (m.k === 'w') { const back = !!seat; tries = 0; seat = { code: m.code, id: m.id, key: m.key, name: hello.name, kind: m.kind, on: m.on }; return on.open(m, back); } if (m.k === 'g') seat.on = true; if (m.k === 'o') seat.on = false; on.say(m); };
   w.onclose = () => { clearTimeout(slow); dropped(w); }; w.onerror = () => { };
 }
+// one question to a street, on a line of its own that closes as soon as the answer is there
+const ask = (street, m) => new Promise(done => { let w, over = false; const end = r => { if (over) return; over = true; clearTimeout(t); done(r); try { w?.close(1000); } catch { } }, t = setTimeout(() => end(['x', 'off']), 9000); try { w = new WebSocket(`${ONLINE.at}?street=${street}`); } catch { return end(['x', 'off']); } w.onopen = () => w.send(JSON.stringify(m)); w.onmessage = e => { let r = null; try { r = JSON.parse(String(e.data).slice(0, 13000)); } catch { } end(Array.isArray(r) ? r : ['x', 'hello']); }; w.onclose = w.onerror = () => end(['x', 'off']); });
 // kind 's' opens your restaurant for a shift. Nothing opens a cook-off
 function enter(who, room, h, kind = '') { close(); on = h; tries = 0; dial({ name: name(who), ...(room ? { room } : { kind }) }); }
-globalThis.ONLINE = { at: HOME, WHY, hear, codeOf, tag, enter, say, close, name, pass(h) { on = h; }, can: () => typeof WebSocket === 'function' && !globalThis.HOST, get seat() { return seat; }, get up() { return ws?.readyState === 1 && !!seat; }, drop() { ws?.close(); } };
+globalThis.ONLINE = { at: HOME, WHY, hear, codeOf, tag, enter, ask, say, close, name, pass(h) { on = h; }, can: () => typeof WebSocket === 'function' && !globalThis.HOST, get seat() { return seat; }, get up() { return ws?.readyState === 1 && !!seat; }, drop() { ws?.close(); } };
 })();
