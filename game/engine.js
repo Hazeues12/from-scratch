@@ -170,10 +170,10 @@ function runPlace(s, id, r) {
   else {
     const info = menu.map(m => analyse(m, s.custom)), mean = f => info.reduce((a, x, k) => a + f(x, menu[k]), 0) / info.length;
     const hands = Object.keys(D.STATIONS).reduce((a, k) => a + (worker(p, k) ? LIFE.hand(p, worker(p, k)) : LIFE.hand(p, boss) - 14), 0) / 4, loved = sp.loves.filter(t => info.some(x => x.traits.includes(t))).length;
-    const over = Math.max(0, mean((x, m) => m.price / x.fair - 1.12)) * 70;
-    out.sat = Math.round(clamp(mean(x => x.quality) * .5 + hands * .3 + TOWN.hand(boss) * .14 + (worker(p, 'server') ? 3 : 0) + (p.biz.clean < 40 ? -6 : 0) + loved * 4 + ambience(p) * .35 + LIFE.flow(p) * 3 - over + r() * 8 - 4, 5, 97));
+    const over = Math.max(0, mean((x, m) => m.price / x.fair - 1.12)) * 70, heir = HEIRS.effect(p);
+    out.sat = Math.round(clamp(mean(x => x.quality) * .5 + hands * .3 + TOWN.hand(boss) * .14 + (worker(p, 'server') ? 3 : 0) + (p.biz.clean < 40 ? -6 : 0) + loved * 4 + heir.sat + ambience(p) * .35 + LIFE.flow(p) * 3 - over + r() * 8 - 4, 5, 97));
     out.guests = Math.round(crowdOf(p) * clamp(.77 + p.crew.filter(c => c.station !== 'rest').length * .07 + LIFE.flow(p) * .08, 0, 1.08)); out.sales = round2(out.guests * mean((x, m) => priceAt(p, m)) * (out.sat < 40 ? .5 : 1));
-    out.tips = round2(out.sat > 62 ? out.sales * (out.sat - 62) / 38 * .2 : 0); out.groceries = round2(out.guests * mean(x => x.cost) * 1.1);
+    out.tips = round2(out.sat > 62 ? out.sales * (out.sat - 62) / 38 * .2 : 0); out.groceries = round2(out.guests * mean(x => x.cost) * 1.1 * heir.food);
     out.why = out.sat >= 80 ? 'Running beautifully.' : LIFE.flow(p) < -.5 ? 'The kitchen is laid out badly. Everyone is walking.' : mean(x => x.quality) < 75 ? 'The recipes are holding it back.' : hands < 65 ? 'The crew is still green.' : sp.loves.length && !loved ? `This town wants ${D.TRAITS[sp.loves[0]][0]}.` : 'Steady.';
   }
   const sh = out.open ? TOWN.shelfNight(s, p, r) : { sold: 0, sales: 0, cost: 0 }; out.shelf = round2(sh.sales - sh.cost); out.shelfSales = sh.sales; out.shelfCost = sh.cost; out.shelfTop = sh.top; out.sold = sh.sold;
@@ -391,7 +391,7 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], b = branches.find(b => b.id === id); news.push(...TOWN.crewNight(s, p, { sat: b ? b.sat : sat || 60, name: spot(s, id).name }, r)); }
   for (const id of placeIds(s)) { const b = branches.find(b => b.id === id); news.push(...LIFE.goalNight(s, id === s.place ? s : s.away[id], { sat: b ? b.sat : sat })); }
   const saga = SAGA.night(s, log, own, r); news.push(...saga.news); const tonight = LIFE.planNight(s, r); news.unshift(...CITY.night(s, own ? [] : served), ...tonight.news); LIFE.workNight(s, { plates: own ? 0 : plates, lost: log.filter(g => g.lost && !g.balk).length, sat, off: !!off });
-  news.unshift(...ROOTS.night(s, r)); const days = DAYS.night(s, r), land = ESTATE.night(s, r); news.unshift(...land.news, ...days.news); news.unshift(...STORY.night(s)); delete s.night;
+  news.unshift(...ROOTS.night(s, r)); const days = DAYS.night(s, r), land = ESTATE.night(s, r); news.unshift(...land.news, ...days.news); news.unshift(...HEIRS.night(s), ...STORY.night(s)); delete s.night;
   let fine = 0; if (s.day > 8 && s.day % 10 === 8) for (const id of placeIds(s)) { const p = id === s.place ? s : s.away[id], v = TOWN.inspect(s, p, id === 'home' ? s.name : spot(s, id).name); fine += v.fine; if (v.fine) p.rep = Math.max(0, p.rep - 3); if (id === s.place || v.fine) news.push(v.text); }
   const pours = BRAND.tapNight(s, s, own ? own.guests : plates), label = BRAND.night(s, r); news.push(...label.news);
   if (s.day > 1) for (const area of new Set(placeIds(s).map(TOWN.areaOf))) { const n = TOWN.rivalNight(s, area, r); if (area === TOWN.areaOf(s.place)) news.push(...n); }
@@ -505,7 +505,7 @@ function checkSave(s) {
     if (!has(D.CITIES, s.home)) s.home = 'newyork'; s.chapter = clamp(Math.floor(s.chapter ?? (s.won ? 1 : 0)) || 0, 0, CHAPTERS.length);
     const away = s.away && typeof s.away === 'object' ? s.away : {}; s.away = {}; if (!spot(s, s.place ||= 'home')) s.place = 'home';
     for (const id of Object.keys(away)) { const p = away[id]; if (id !== s.place && spot(s, id) && p && Number.isFinite(p.rep) && p.room && Array.isArray(p.room.items)) s.away[id] = { rep: p.rep, room: p.room, owned: Array.isArray(p.owned) ? p.owned : [], menu: book(p.menu), pantry: p.pantry || {}, fresh: p.fresh && typeof p.fresh === 'object' ? p.fresh : {}, crew: team(p.crew), candidates: null, biz: TOWN.fixBiz(p.biz) }; }
-    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); globalThis.BONDS?.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); globalThis.PEARL?.fix(s); if (s.ahead && !(typeof s.ahead === 'object' && Number.isFinite(s.ahead.day) && s.ahead.at && typeof s.ahead.at === 'object')) delete s.ahead; { const k = s.street, w = v => typeof v === 'string'; const q = s.streetWeek; if (q && ![q.w, q.n, q.b].every(Number.isInteger)) delete s.streetWeek; if (k && !(w(k.c) && w(k.k) && Number.isInteger(k.id))) delete s.street; else if (k) k.near = (Array.isArray(k.near) ? k.near : []).filter(x => x && w(x.name) && Object.hasOwn(TOWN.TYPES, x.type)).slice(0, 2); } s.recipes.forEach(fixLook);
+    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); globalThis.BONDS?.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); globalThis.PEARL?.fix(s); HEIRS.fix(s); if (s.ahead && !(typeof s.ahead === 'object' && Number.isFinite(s.ahead.day) && s.ahead.at && typeof s.ahead.at === 'object')) delete s.ahead; { const k = s.street, w = v => typeof v === 'string'; const q = s.streetWeek; if (q && ![q.w, q.n, q.b].every(Number.isInteger)) delete s.streetWeek; if (k && !(w(k.c) && w(k.k) && Number.isInteger(k.id))) delete s.street; else if (k) k.near = (Array.isArray(k.near) ? k.near : []).filter(x => x && w(x.name) && Object.hasOwn(TOWN.TYPES, x.type)).slice(0, 2); } s.recipes.forEach(fixLook);
     return s.recipes.length ? s : null;
   } catch { return null; }
 }
