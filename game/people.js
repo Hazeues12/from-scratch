@@ -236,7 +236,9 @@ crew|from the same job|aaa|builder fire courier
 band|in the same band|yyy|musician
 team|teammates|ytt|team
 sibs|brothers and sisters|aaa|friends family
-trip|on a trip together|aa|tourist`.split('\n').forEach(l => { const [id, name, ages, who] = l.split('|'); TIES[id] = { id, name, ages: [...ages], who: who.split(' ') }; });
+trip|on a trip together|aa|tourist
+regs|friends who met at your place|aa|
+sweet|two people who met at your place|aa|`.split('\n').forEach(l => { const [id, name, ages, who] = l.split('|'); TIES[id] = { id, name, ages: [...ages], who: who.split(' ') }; });
 const FAMILY = new Set(['family', 'mixed', 'single', 'grand', 'baby', 'sibs']);
 
 // ---------- one person ----------

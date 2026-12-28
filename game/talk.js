@@ -4,7 +4,24 @@ const P = PEOPLE;
 // ---------- people who came in together ----------
 // ties | when | lines. Each line: who (a, b or c), the face they make, then the words.
 // when: any, wait (still standing), eat (at a table), love (very good food), bad (poor food), or a kind of weather
-const TOGETHER = `date|wait|a nervous So. Your photo. Was that a boat?~b laugh It was a bathtub. I cropped it.~a laugh Honestly, that is better.
+const TOGETHER = `regs|wait|a happy You are late.~b laugh You are early. You are always early.~a proud Somebody has to hold the table.
+regs|wait|b sweet I walked past your bus stop and waited.~a shy You did not have to do that.~b happy I know.
+regs|wait|a think Same as last time?~b think What did I have last time?~a laugh Half of mine.
+regs|eat|b think Do you remember what you first said to me?~a shy “Are you using that salt.”~b laugh Very smooth.
+regs|eat|a sweet I used to eat here with a book.~b think Do you miss the book?~a happy I never found out how it ended. I do not mind.
+regs|eat|b happy I told my mother about you.~a nervous What did you say?~b proud That you finish your vegetables.
+regs|eat|a tired Long day.~b sweet Do you want to talk about it, or do you want my potatoes?~a happy Potatoes. Then talk.
+regs|love|a love Every time. Every single time.~b laugh You said that on Tuesday.~a proud I was right on Tuesday.
+regs|bad|a sad It is not like last week.~b think Everybody has an off night.~a sweet We will give them another one.
+regs|eat|b think Four seats down. That is where I used to sit.~a laugh And you never once looked up.~b shy I looked up.
+sweet|wait|a shy Hi.~b inlove Hi.~a laugh We said that outside.
+sweet|wait|b sweet Same table?~a love Same table.
+sweet|eat|a inlove I told you I only came for the soup.~b laugh There was no soup that night.~a shy I know.
+sweet|eat|b think If we have a kitchen some day, what color is it?~a think This color.~b love I was hoping you would say that.
+sweet|eat|a happy You have sauce on your chin.~b shy Get it for me?~a inlove In a minute. I like it there.
+sweet|eat|b nervous Your sister wants to meet me.~a laugh My sister wants to meet whoever makes me hum.~b shy You hum?
+sweet|love|a love This is the one. This is what I had the night we met.~b sweet You gave me the last bite.~a proud Biggest thing I ever did.
+date|wait|a nervous So. Your photo. Was that a boat?~b laugh It was a bathtub. I cropped it.~a laugh Honestly, that is better.
 date|wait|a shy You look nice.~b shy You look nice too.~a nervous Great. Good. We both look nice.
 date|eat|a think What is the worst job you ever had?~b laugh I was a mall rabbit. For one spring.~a inlove I need every detail.
 date|eat|b think Do you want kids? Sorry. That was fast.~a laugh I want dessert. Ask me again after.~b happy Deal.
@@ -194,7 +211,67 @@ portland|eat|b happy Lunch was four carts in one parking lot.~a think Which four
 portland|any|a happy The streets go in alphabetical order over there.~b laugh So you cannot get lost.~a shy I got lost at Q.
 seattle|any|a excited Did you see? The mountain is out!~b happy I pulled over. Everybody pulled over.~a love Look at it. Just sitting there.
 seattle|rain|b think Is it raining?~a think It is not NOT raining.~b laugh So, no umbrella.
-seattle|any|a tired I missed the ferry by one car.~b worried ONE car?~a sad He waved.`.split('\n').forEach((l, id) => { const k = l.indexOf('|'), c = l.slice(0, k); (LOCAL[c] ||= []).push(parse('x|' + l.slice(k + 1), 'l' + id)); });
+seattle|any|a tired I missed the ferry by one car.~b worried ONE car?~a sad He waved.
+newyork|any|a proud I found an apartment with a window.~b think What does it look at?~a laugh Another window. We wave.
+newyork|rain|a grumpy I bought an umbrella outside the station.~b laugh How long did it last?~a sad One corner.
+newyork|eat|b happy Do we have time for dessert?~a think The last train is at one.~b proud There is always another train.
+philadelphia|eat|a think Wit or witout?~b proud Wit. Always wit.~a happy I taught my kid to order before I taught them to read.
+philadelphia|any|b happy The whole block was out on their stoops tonight.~a sweet Somebody had a hose. Somebody had a radio.~b love That is summer.
+philadelphia|snow|a proud I saved my spot with a kitchen chair.~b worried The good chair?~a laugh It had to look serious.
+boston|snow|b tired That is the third storm this month.~a proud I have a shovel for the car and one for the stairs.~b laugh Fancy.
+boston|any|a happy Down the Cape this weekend?~b tired If the bridge lets us.~a laugh So, by Sunday.
+boston|eat|a think Is it a sub or a grinder?~b proud It is lunch. Eat it.
+pittsburgh|eat|a happy My wedding had a cookie table.~b think How many kinds?~a proud Forty-one. My aunts do not play.
+pittsburgh|any|a laugh Left here, then left where the bakery used to be.~b think When did it close?~a shy Before I was born.
+pittsburgh|rain|b sweet The rivers are up.~a think All three?~b laugh They do everything together.
+atlanta|eat|b happy Lemon pepper, extra wet.~a love You speak my language.~b laugh I speak napkins.
+atlanta|heat|a tired It is ninety-five and the air is soup.~b happy Sweet tea?~a love A bucket of it.
+atlanta|any|a sad We sat at the airport for five hours.~b think Where were you going?~a laugh Savannah. We could have walked.
+neworleans|any|b happy I caught beads in October.~a think Is there a parade in October?~b laugh There is a parade on Tuesday.
+neworleans|heat|a tired Even the ferns are sweating.~b happy Snoball?~a excited With condensed milk. Do not tell my doctor.
+neworleans|eat|a think Dark roux or light?~b proud Dark. As long as you can stand to stir.~a sweet My arm remembers.
+memphis|any|a happy The river looked pink tonight.~b sweet Did you stop?~a love I pulled over. So did everybody.
+memphis|heat|b tired The seats in my truck are vinyl.~a worried Oh no.~b sad I left some of me there.
+memphis|eat|b laugh You put slaw ON the sandwich.~a proud Where do you put it?~b shy ...On the sandwich.
+miami|rain|a think It is raining on that side of the street.~b laugh And not on this one.~a happy So we cross.
+miami|eat|b happy My uncle has a mango tree.~a excited How many mangoes?~b tired All of them. Please take some.
+miami|any|a proud I won at dominoes in the park.~b worried Against the old men?~a shy They let me. They told me they let me.
+chicago|any|b think Is it colder by the lake?~a laugh It is always cooler by the lake.~b tired You say that like it is news.
+chicago|eat|a happy Dipped, hot, with everything.~b worried In that shirt?~a proud You lean. You stand and you LEAN.
+chicago|heat|a love First warm day. Everybody was outside.~b laugh It was fifty-one.~a proud I wore sandals.
+detroit|any|b happy We went to the market on Saturday.~a think What did you get?~b laugh Tulips, a ham and a sunburn.
+detroit|snow|a tired The plow missed our street.~b proud So the whole street came out.~a sweet We had it done by noon.
+detroit|eat|a think What do you drink when you are sick?~b proud Ginger ale. Warm.~a love My grandmother stirred the bubbles out.
+kansascity|eat|b think Sauce on the side?~a proud Sauce is a conversation.~b laugh Then talk to it.
+kansascity|heat|a worried The sky went green on the way over.~b think Did the siren go?~a tired My neighbor went out to look. They always go out to look.
+kansascity|any|a love The jazz was still going at three in the morning.~b think And you?~a proud Also still going.
+minneapolis|any|b happy We are going up to the lake.~a think Which lake?~b laugh THE lake.
+minneapolis|heat|a tired The mosquitoes carried off my hat.~b worried The whole hat?~a laugh They worked together. It was very polite.
+minneapolis|eat|a love It has tater tots on top.~b proud Then it is a hotdish.~a happy Then it is dinner.
+houston|eat|b happy Kolaches for the drive?~a think It is a two-hour drive.~b proud So, six each.
+houston|rain|a worried Is your street under water?~b tired Just the low part.~a think Which part is that?~b laugh The street.
+houston|any|a proud I heard five languages in one elevator.~b happy What were they saying?~a laugh “Is this one going up?”
+sanantonio|heat|a tired I floated the river all day.~b happy That does not sound tiring.~a laugh I had to hold the snacks.
+sanantonio|eat|b love My tía makes tamales in December.~a think How many?~b proud Forty dozen. Everybody gets a job.
+sanantonio|any|a sweet They still play the old songs on Sundays.~b love My parents dance to all of them.~a shy Mine only dance to one.
+phoenix|any|a worried Shake your shoes out before you put them on.~b think Why?~a nervous Just shake them.
+phoenix|rain|b excited It rained! You can smell it!~a love That is the creosote.~b happy I stood in the driveway like a plant.
+phoenix|eat|a happy We ate dinner outside. In January.~b proud I sent my brother a picture.~a laugh Is he still in the snow?~b proud He is not speaking to me.
+denver|snow|a excited Eleven inches at the pass.~b think Are you working tomorrow?~a laugh I feel a cough coming.
+denver|eat|b happy Green chile on that?~a proud On everything.~b think On pie?~a think ...Apple pie. Yes.
+denver|heat|a worried It was seventy at lunch.~b think And now?~a laugh Now it is hailing on my tomatoes.
+losangeles|any|b proud It is only nine miles.~a think So, an hour.~b laugh You have been here a while.
+losangeles|eat|a excited I saw somebody famous at the fruit stand.~b think Who?~a nervous I do not know. But everybody was being so calm.
+losangeles|rain|a worried Water is falling out of the sky.~b nervous Do we drive in this?~a tired Nobody knows how.
+oakland|eat|b happy First Friday. I ate on five corners.~a think What was the best one?~b love The lady with the lumpia. No question.
+oakland|any|a tired The fog stopped halfway across the bridge.~b proud It knows which side is warm.
+oakland|heat|b happy I saw a goat eating the hill.~a think One goat?~b laugh Four hundred. It is their job.
+portland|any|a think I rode over four bridges today.~b happy On purpose?~a shy The first one was.
+portland|snow|a worried There is an inch out there.~b nervous Is the bus running?~a sad I left my car on the hill. We all did.
+portland|heat|b excited The berries are in.~a love The dark ones?~b proud I ate a pint walking here. Look at my hands.
+seattle|eat|a proud They threw a fish over my head at the market.~b think Did you catch it?~a laugh I did not even catch my hat.
+seattle|heat|b excited Sun until nine tonight!~a love I have forgiven the whole winter.~b laugh You do this every July.
+seattle|snow|a nervous It is snowing on the hills.~b worried Which hills?~a tired It is Seattle. All of it is hills.`.split('\n').forEach((l, id) => { const k = l.indexOf('|'), c = l.slice(0, k); (LOCAL[c] ||= []).push(parse('x|' + l.slice(k + 1), 'l' + id)); });
 
 // Something for these people to say now. who: how many there are. c: { when: wait or eat, food: love, good, meh or bad, weather }. used: a Set of what was already said tonight
 function fits(x, n, c) { return x.lines.every(l => l.who < n) && (x.when === 'any' || x.when === c.when || x.when === c.food || x.when === c.weather || x.when === 'bad' && c.food === 'meh'); }
@@ -272,5 +349,28 @@ const keyOf = g => g.local ? `${g.area}:${g.local.k}` : '';
 function note(s, g, way) { const k = keyOf(g); if (!k || !later(g.me.day.id)) return; const T = s.tales ||= {}; T[k] = { id: g.me.day.id, day: s.day, how: way }; const L = Object.keys(T); if (L.length > 60) delete T[L.sort((a, b) => T[a].day - T[b].day)[0]]; }
 function recall(s, g) { const k = keyOf(g), t = k && s.tales?.[k]; if (!t || t.day >= s.day) return null; const text = later(t.id); return text ? { text, was: P.DAYS[t.id].say, how: t.how } : null; }
 const fix = s => { const T = s.tales; if (!T || typeof T !== 'object' || Array.isArray(T)) s.tales = {}; else for (const k in T) if (!Number.isInteger(T[k]?.id) || !P.DAYS[T[k].id] || !Number.isFinite(T[k].day)) delete T[k]; };
-globalThis.TALK = { LOCAL, local, TOGETHER, STRANGERS, CREWTALK, MUTTER, HANDS, SEATED, SAY, EFFECT, LATER, HOME, secsFor, together, strangers, staff, mutter, replies, answer, lift, later, note, recall, fix };
+// what they say across the counter once they have tasted it, in the words of the town. city | loved it ~ loved it ~ did not
+const PLATE = {}; `newyork|I am telling two people. That is a lot, for me.~I would cross a bridge for this. In traffic.~I have had worse. I have also had the train.
+philadelphia|Yo. YO.~That jawn right there. That is the one.~Nah. You are better than this.
+boston|Wicked good. I mean it.~I am going to drive my father here, and he does not leave the house.~I have been stuck in tunnels that went better.
+pittsburgh|Yinz have got something here.~I would put this on the cookie table.~My gram would have sent this back. Nicely.
+atlanta|Now THAT was worth the connector.~I am bringing my whole pew on Sunday.~Bless your heart.
+neworleans|Baby, that one danced.~You put your whole foot in that.~That did not have any second line in it.
+memphis|That one had some soul in it.~I am going to need a minute, and another napkin.~It needed more time. Everything good does.
+miami|Qué rico. Qué RICO.~I would stay up late for this. Later.~Ay. No.
+chicago|That will keep the wind out.~I would shovel a whole block for that.~Even the pigeons would think about it.
+detroit|Built right. You can tell.~I would work a double for that.~That one should not have left the line.
+kansascity|I would stand in smoke all night for that.~I am going to tell my uncle, and he is going to be upset.~I drove past four good places to get here.
+minneapolis|That was not bad at all. That is the nicest thing I say.~Oh, for good. You betcha.~It was different.
+houston|Forty minutes each way, and I am coming back tomorrow.~That is bigger than the menu let on. I love it.~I have had better at a gas station. A really good gas station, but still.
+sanantonio|Híjole. That is like my grandmother’s kitchen.~I am bringing the cousins. All thirty.~My grandmother asked me how it was. I am going to change the subject.
+phoenix|I walked across a parking lot for this. I would do it at noon.~That woke me right up.~The steering wheel was more tender.
+denver|That tastes like the top of something.~I would hike back up just to come down to this.~The air is thin up here. So was that.
+losangeles|I am crying, and I am not even auditioning.~I would take the 405 for this. Write that down.~It was a choice. You made a choice.
+oakland|That is hella good. Do not change a thing.~Kitchen people know. That was right.~You were rushing. We can always tell.
+portland|I need to know where every part of that came from.~I would ride up the hill for that. In the rain.~I respect what you were trying.
+seattle|The mountain is out, and it is on my plate.~I am warm all the way to my socks.~That had a gray sort of taste.`.split('\n').forEach(l => { const [id, t] = l.split('|'); PLATE[id] = t.split('~'); });
+// one guest in three from the neighborhood, when it was very good or not good at all
+const plate = (city, sat, seed) => has2(PLATE, city) && seed % 3 === 0 ? sat >= 85 ? PLATE[city][seed % 2] : sat < 45 ? PLATE[city][2] : '' : '', has2 = Object.hasOwn;
+globalThis.TALK = { PLATE, plate, LOCAL, local, TOGETHER, STRANGERS, CREWTALK, MUTTER, HANDS, SEATED, SAY, EFFECT, LATER, HOME, secsFor, together, strangers, staff, mutter, replies, answer, lift, later, note, recall, fix };
 })();
