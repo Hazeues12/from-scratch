@@ -6,7 +6,7 @@ let sel = null, dish = null, drag = null, scene = null;
 
 // ---------- the decision for tonight ----------
 function planCard() {
-  const s = S(); if (s.day < 2) return ''; const p = L.plan(s); if (!p.options.length && p.kind !== 'age') return '';
+  const s = S(); if (s.day < 2) return ''; const p = L.plan(s); if (L.kindOf(s) === 'chef' && p.on == null && (s.day < 8 || s.day % 3 !== 2)) return ''; if (!p.options.length && p.kind !== 'age') return '';
   const paid = p.on != null && L.planOf(s).paid > 0; return `<div class="sheetlike stack"><h3>${esc(p.title)}</h3><p class="small">${esc(p.text)}</p><div class="opts">${p.options.map(o => btn('plan', `<b>${esc(o.name)}</b><span>${o.cost ? usd(o.cost) : 'Free'}</span><small>${esc(o.text)}</small>`, '', `data-id="${esc(o.id)}" aria-pressed="${p.on === o.id}" ${paid && p.on !== o.id || s.cash < o.cost && p.on !== o.id ? 'disabled' : ''}`)).join('')}</div></div>`;
 }
 // ---------- the city you are in ----------

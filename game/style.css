@@ -126,3 +126,4 @@ nav{margin-inline:-16px;padding-inline:16px}.foot{margin-inline:-16px;padding-in
 [data-screen=photo]{--split:56%}[data-screen=photo] #view{touch-action:none}.shot{display:block;max-width:100%;max-height:52vh;margin:0 auto;border-radius:14px}.bigcode{font-family:var(--sign);font-size:52px;line-height:1.1;letter-spacing:.06em;text-align:center;font-weight:800}
 
 .lead{font-size:19px;line-height:1.45}.card5{background:#fffdf6 repeating-linear-gradient(#fff0 0 27px,#9cc3dd 27px 28px) 0 46px;border-top:0;border-radius:4px;padding:10px 16px 12px;box-shadow:0 3px 0 #3b123626;rotate:-.7deg}.card5 h3{padding-bottom:7px;border-bottom:2px solid #dc3a24;line-height:28px;font-size:20px}.card5 p{font-style:italic;font-weight:600;line-height:28px;margin-top:2px}.card5 b{display:block;text-align:right;font-style:italic;line-height:28px}
+#sheet[data-clear] { background: none; }

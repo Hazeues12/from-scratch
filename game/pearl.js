@@ -20,8 +20,8 @@ const LATER = ['You moved the salt. Good. It was in the wrong place for forty-on
 
 const begin = s => { s.pearl = { done: [], items: s.room.items.length, talk: 0, due: 0, tries: 0, met: 0, seen: 0 }; return s; };
 const on = s => !!s?.pearl && s.place === 'home', ready = (s, c) => CARDS.indexOf(c) < s.day, isDone = (s, c) => s.pearl.done.includes(c.id);
-// the card on top of the pile: the oldest one you have reached and not finished
-const card = s => on(s) ? CARDS.find(c => ready(s, c) && !isDone(s, c) && !c.ok(s)) || null : null;
+// the card on top of the pile: this morning's, or the newest one you have not finished. After the first week they take turns.
+const card = s => { if (!on(s)) return null; const L = CARDS.filter(c => ready(s, c) && !isDone(s, c) && !c.ok(s)); return L.length ? L[s.day <= CARDS.length ? L.length - 1 : s.day % L.length] : null; };
 const count = s => CARDS.filter(c => isDone(s, c) || ready(s, c) && c.ok(s)).length, talked = s => { if (s.pearl) s.pearl.talk = 1; };
 // is Pearl eating here tonight? The first time as soon as the cards bring her, then every tenth night or so
 const due = s => on(s) && (s.pearl.met ? s.day >= s.pearl.met + 10 : s.pearl.due > 0 && s.day >= s.pearl.due);
