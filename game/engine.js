@@ -312,6 +312,9 @@ const plateScore = pts => {
 
 // a dash of something at the end. Used well it fixes a dish; used badly it buries it.
 const TOUCH = { lemon: ['Lemon', [0, 0, 2.3, 0, 0, 0, 0]], chili: ['Chili', [0, 0, 0, 0, 0, 2.4, 0]], butter: ['Butter', [.2, 0, 0, 0, 0, 0, 2.2]], honey: ['Honey', [0, 2.2, 0, 0, 0, 0, 0]], soy: ['Soy', [1, 0, 0, 0, 1.8, 0, 0]] };
+// what is in a finishing touch, for anybody who cannot have it. why: the word for it, or '' if they can
+const TOUCH_HAS = { butter: ['dairy'], brownbutter: ['dairy'], chili: ['hot'], hothoney: ['hot'], chilicrisp: ['hot', 'allium'], fishsauce: ['sea'], drippings: ['meat'], sesame: ['nut'], shallots: ['allium'] };
+const touchBad = (k, order) => { const h = TOUCH_HAS[k] || []; return order?.avoid && h.includes(order.avoid) ? D.AVOID[order.avoid][0] : order?.kind === 'trait' && order.trait === 'veggie' && (h.includes('meat') || h.includes('sea')) ? h.includes('meat') ? 'meat' : 'seafood' : ''; };
 const touchOf = k => TOUCH[k] || LIFE.FLAVOR[k];
 const touchTaste = t => t?.length ? t.reduce((a, k) => a.map((v, j) => v + (touchOf(k)?.[1][j] || 0)), [0, 0, 0, 0, 0, 0, 0]) : null;
 // made: { recipe, used:[component indexes], prep, cook, salt 0-1, plate, patience 0-1 }
@@ -325,6 +328,7 @@ function judge(s, order, made) {
   if (order.kind === 'any' && info.quality < 70) { sat -= 8; why.push([-8, 'I said your best plate.']); }
   const bad = order.avoid && used.find(i => tagged(i, order.avoid));
   if (bad) { sat -= 38; why.push([-38, `I said no ${D.AVOID[order.avoid][0]}. There is ${bad.name.toLowerCase()} in this.`]); }
+  const slip = !bad && (made.touch || []).find(k => touchBad(k, order)); if (slip) { sat -= 38; why.push([-38, `I said no ${touchBad(slip, order).replace(' and ', ' or ')}. I can taste the ${touchOf(slip)[0].toLowerCase()}.`]); }
   const missing = made.recipe.comps.map((c, k) => k).filter(k => !made.used.includes(k)).map(k => ing(made.recipe.comps[k].ing, s.custom)).filter(i => i && !(order.avoid && tagged(i, order.avoid)));
   if (missing.length) { sat -= missing.length * 11; why.push([-11 * missing.length, `Where is the ${missing[0].name.toLowerCase()}?`]); }
   if (made.fresh != null) { if (made.fresh >= 80) { sat += 3; why.push([4, 'You can taste how fresh it is.']); } else if (made.fresh < 45) { const p = (45 - made.fresh) * .4; sat -= p; why.push([-p, 'Something in this was past its best.']); } }
@@ -510,5 +514,5 @@ function checkSave(s) {
   } catch { return null; }
 }
 
-globalThis.ENGINE = { get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, newFaces, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
+globalThis.ENGINE = { touchBad, TOUCH_HAS, get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, newFaces, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
 })();
