@@ -128,18 +128,6 @@ nav{margin-inline:-16px;padding-inline:16px}.foot{margin-inline:-16px;padding-in
 .lead{font-size:19px;line-height:1.45}.card5{background:#fffdf6 repeating-linear-gradient(#fff0 0 27px,#9cc3dd 27px 28px) 0 46px;border-top:0;border-radius:4px;padding:10px 16px 12px;box-shadow:0 3px 0 #3b123626;rotate:-.7deg}.card5 h3{padding-bottom:7px;border-bottom:2px solid #dc3a24;line-height:28px;font-size:20px}.card5 p{font-style:italic;font-weight:600;line-height:28px;margin-top:2px}.card5 b{display:block;text-align:right;font-style:italic;line-height:28px}
 #sheet[data-clear] { background: none; }
 
-/* Keep the full till, shift clock and Pause readable on narrow service screens.
-   In-flow overlays follow the measured HUD height, even when receipts wrap. */
-@media(max-width:899px){
-  [data-screen=service] #stage:has(#till){display:flex;flex-direction:column}
-  [data-screen=service] #stage:has(#till) #hud{position:relative;inset:auto;margin:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;flex:none}
-  [data-screen=service] #stage:has(#till) #left{grid-row:1;grid-column:1;justify-self:start;white-space:normal;overflow-wrap:anywhere}
-  [data-screen=service] #stage:has(#till) #hud button{grid-row:1;grid-column:2;min-width:44px;white-space:nowrap}
-  [data-screen=service] #stage:has(#till) #foe:empty{display:none}
-  [data-screen=service] #stage:has(#till) #till{grid-row:2;grid-column:1/-1;justify-self:start;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.3}
-  [data-screen=service] #stage:has(#till) #bubble{position:relative;inset:auto;margin:6px auto 0;width:calc(100% - 28px);flex:none}
-  [data-screen=service] #stage:has(#till) .mates{position:relative;inset:auto;margin:12px 14px 0;flex:none;overflow-wrap:anywhere}
-}
-@media(max-width:899px) and (max-height:620px){
-  [data-screen=service] #stage:has(#till) #hud{margin-top:calc(6px + env(safe-area-inset-top))}
-}
+.pat{overflow:visible}.pat i{border-radius:9px}.pat b{position:absolute;left:0;bottom:14px;font-size:13px;line-height:1;padding:5px 9px;border-radius:9px;background:#3b1236e0;color:var(--cream)}.pat b:empty{display:none}.pat.low b{background:#b3261a}
+.plus{position:absolute;right:96px;top:58px;z-index:3;font-size:22px;font-weight:800;color:#fff;background:#1f7a43;padding:5px 12px;border-radius:12px;pointer-events:none;animation:plus 2.2s ease-out forwards}@keyframes plus{0%{opacity:0;transform:translateY(22px)}12%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}@media(prefers-reduced-motion:reduce){.plus{animation-name:plusq}}@keyframes plusq{0%,80%{opacity:1}100%{opacity:0}}
+.hintb{position:absolute;right:14px;bottom:78px;z-index:2;background:var(--cream);color:var(--plum);min-height:44px;padding:0 16px;font-weight:800;border-radius:12px}.hintb.glow{background:#ffd23f}

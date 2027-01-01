@@ -67,11 +67,19 @@ function vessel(kind, color = '#fffaf2', rim = 'round') {
 const rank = MODELS.RANK;
 function autoSpots(items, look) { if (look && look.lay && look.lay !== 'auto' && look.lay !== 'scatter') return items.map((_, k) => { const [x, z] = MODELS.layout(look.lay, k, items.length, .46, (look.n || 1) % 7); return { p: [x, z], z: k }; }); const tw = look?.n ? look.n % 628 / 100 : 0; const n = items.length, order = items.map((i, k) => [rank(i), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]), out = []; order.forEach((k, j) => { const a = j * 2.4 + .6 + tw, d = j === 0 && rank(items[k]) === 0 ? .06 : .12 + .3 * Math.sqrt(j / Math.max(1, n - 1)); out[k] = { p: [Math.cos(a) * d, Math.sin(a) * d], z: j }; }); return out; }
 // the finished dish: a burger is stacked, a pizza is sliced, a soup is ladled. Anything else keeps the layout the player chose.
-function dish(recipe, custom, used, spots) {
-  const items = recipe.comps.map(c => ing(c.ing, custom)), idx = (used || items.map((_, k) => k)).filter(k => items[k]), style = ENGINE.dishStyle({ ...recipe, comps: idx.map(k => recipe.comps[k]) }, custom), cup = ['drink', 'sundae'].includes(style), look = { lay: 'auto', ...recipe.look, n: MODELS.seedOf(recipe) }, g = vessel(cup ? 'plate' : recipe.vessel, recipe.look?.color, recipe.look?.rim); spots ||= recipe.plated;
+// work: what the cook did. { look: how each food came out of the pan, prep, plate, touch, salt }
+function dish(recipe, custom, used, spots, work) {
+  const items = recipe.comps.map(c => { const i = ing(c.ing, custom), l = work?.look?.[c.ing]; return i && l ? { ...i, color: MODELS.cooked(i, l) } : i; }), idx = (used || items.map((_, k) => k)).filter(k => items[k]), style = ENGINE.dishStyle({ ...recipe, comps: idx.map(k => recipe.comps[k]) }, custom), cup = ['drink', 'sundae'].includes(style), look = { lay: 'auto', ...recipe.look, n: MODELS.seedOf(recipe), rough: work && work.prep < 65 ? (65 - work.prep) / 45 : 0 }, g = vessel(cup ? 'plate' : recipe.vessel, recipe.look?.color, recipe.look?.rim); spots ||= recipe.plated;
   const made = idx.length && finished(style, idx.map(k => ({ i: items[k], m: recipe.comps[k].m, k })), spots || {}, look);
-  if (made) { const o = made.done(); o.position.y = g.userData.y; o.name = 'food'; g.add(o); bake(g); return g; }
-  const auto = autoSpots(idx.map(k => items[k]), look); idx.map((k, j) => ({ k, s: spots?.[k] || auto[j] })).sort((a, b) => a.s.z - b.s.z).forEach(({ k, s }, n) => { const f = foodMesh(items[k], recipe.comps[k].m, k + 1); f.position.set(s.p[0] * .8, g.userData.y + n * .022, s.p[1] * .8); f.name = 'food'; g.add(f); }); return g;
+  if (made) { const o = made.done(); o.position.y = g.userData.y; if (work && spots) { const L = idx.map(k => spots[k]?.p).filter(Boolean), mid = n => L.length ? Math.max(-.12, Math.min(.12, L.reduce((a, p) => a + p[n], 0) / L.length * .5)) : 0; o.position.x = mid(0); o.position.z = mid(1); } // off to one side if that is where you put it
+    if (FIXED.has(style) && work) { const b = Math.max(0, ...idx.map(k => MODELS.burntBy(work.look?.[recipe.comps[k].ing]))); if (b) o.material.color.lerp(C('#1c0e0a'), b); } o.name = 'food'; g.add(o); if (work) garnish(g, work, recipe, items, idx, style); if (!(o.material.color.r < 1)) bake(g); return g; }
+  const auto = autoSpots(idx.map(k => items[k]), look); idx.map((k, j) => ({ k, s: spots?.[k] || auto[j] })).sort((a, b) => a.s.z - b.s.z).forEach(({ k, s }, n) => { const f = foodMesh(items[k], recipe.comps[k].m, k + 1); f.position.set(s.p[0] * .8, g.userData.y + n * .022, s.p[1] * .8); f.name = 'food'; g.add(f); }); if (work) garnish(g, work, recipe, items, idx, style); return g;
+}
+// dishes whose crust has a color of its own, so a burnt one is darkened as a whole
+const FIXED = new Set(['fritters', 'rolls', 'hand pies', 'pancakes', 'pie', 'cake', 'waffles', 'log', 'tarts']), plumb = new T.Raycaster();
+function garnish(g, work, recipe, items, idx, style) {
+  if (['drink', 'sundae', 'parfait'].includes(style)) return; g.updateMatrixWorld(true); const all = [...g.children], from = new T.Vector3(), down = new T.Vector3(0, -1, 0), top = (x, z) => { plumb.set(from.set(x, 3, z), down); return plumb.intersectObjects(all, true)[0]?.point.y ?? .06; };
+  const sauce = idx.map(k => items[k]).find(i => i.kind === 'sauce') || items[idx[0]], M = MODELS.dressing(work, top, sauce.color, recipe.vessel === 'plate' && !recipe.look?.rim, MODELS.seedOf(recipe)); if (M.parts.length) { const o = M.done({ roughness: .35 }); o.name = 'food'; g.add(o); }
 }
 
 // ---------- the shop ----------

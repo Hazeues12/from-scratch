@@ -267,6 +267,32 @@ const doneness = (g, t) => g.traverse(o => { if (o.isMesh && o.userData.food) { 
 const GOLD = C('#ffffff'), TOAST = C('#d98a4a'), CHAR = C('#1c0e0a');
 const sear = (g, browned, inside) => g.traverse(o => { if (!o.isMesh || !o.userData.food) return; const m = o.material; m.color.copy(GOLD); if (browned > .25) m.color.lerp(TOAST, clamp((browned - .25) * .75, 0, .62)); if (browned > 1.05) m.color.lerp(CHAR, clamp((browned - 1.05) * 1.5, 0, .9)); m.emissive.set('#ffb0a0'); m.emissiveIntensity = clamp(.55 - inside, 0, .55) * .42; });
 
+// ---------- what your hands did to it ----------
+// the color of one food after the pan. look: [how brown, how far the middle got]. Done right it is a little golden, too early it is pale, too late it is black.
+function cooked(i, look) {
+  if (!look) return i.color; const [brown, core] = look, c = C(i.color), raw = clamp(.6 - core, 0, .6) / .6; if (raw) c.lerp(C(['meat', 'sea'].includes(i.kind) ? '#f2a6a0' : '#f4efe2'), raw * .6);
+  if (brown > .3) c.lerp(TOAST, clamp((brown - .3) * .4, 0, .3)); const burnt = Math.max(brown - 1.05, core - 1.1); if (burnt > 0) c.lerp(CHAR, clamp(.25 + burnt * 1.6, 0, .9)); return hexOf(c);
+}
+const burntBy = look => look ? clamp(Math.max(look[0] - 1.05, look[1] - 1.1) * 1.6 + .25, 0, .9) * (Math.max(look[0] - 1.05, look[1] - 1.1) > 0) : 0;
+// what you finished it with, and how neatly it got there. top(x, z): how high the food is at that point. rim: there is room around the edge.
+const DRIP = { honey: '#e8a21c', soy: '#3a1c12', hothoney: '#e0701c', brownbutter: '#b8762a', brine: '#c3cf6a', herboil: '#4f8f2f', fishsauce: '#a8682a', miso: '#c08a4a', blackvinegar: '#2a1418', drippings: '#8a4a22', chilicrisp: '#c02a14' }, GRIT = { smokesalt: '#8a8078', sesame: '#f0deb0', shallots: '#c98a3c', chilicrisp: '#8a1c10' };
+function dressing(w, top, color, rim, seed) {
+  const M = builder(), r = rng(seed * 31 + 5), L = [...new Set(w.touch || [])], on = (a, d) => { const x = Math.cos(a) * d, z = Math.sin(a) * d; return [x, top(x, z), z]; };
+  L.forEach((id, n) => {
+    const many = w.touch.filter(t => t === id).length, a0 = n * 2.1 + .7;
+    if (id === 'lemon') for (let k = 0; k < many; k++) { const [x, y, z] = on(a0 + k * .7, .36); M.s('#ffd93b', .12, .07, .06, x, y + .05, z, 0, -a0, .2).s('#fff3a8', .1, .05, .05, x + .012, y + .065, z + .018, 0, -a0, .2); }
+    if (id === 'butter') { const [x, y, z] = on(0, .13); M.b('#ffe48a', .13 + many * .02, .06, .12, x, y + .03, z, 0, .5).s('#ffeaa0', .17, .012, .15, x, y + .006, z); }
+    if (id === 'chili') for (let k = 0; k < 7 * many; k++) { const [x, y, z] = on(k * 2.4, .08 + .3 * r()); M.t(k % 3 ? '#d8261c' : '#2f8a3a', .028, .011, 6.3, x, y + .014, z, PI / 2); }
+    if (DRIP[id]) for (let k = 0; k < 16 * many; k++) { const a = -1 + k / (16 * many) * 2, [x, y, z] = [a * .36, 0, Math.sin(k * 1.15 + n) * .24]; M.s(DRIP[id], .035, .012, .035, x, top(x, z) + .008, z); }
+    if (GRIT[id]) for (let k = 0; k < 20 * many; k++) { const [x, y, z] = on(k * 2.4, .4 * Math.sqrt(r())); M.q(GRIT[id], .016, .01, .016, x, y + .008, z); }
+  });
+  if (w.salt > .78) for (let k = 0; k < 34; k++) { const [x, y, z] = on(k * 2.4, .42 * Math.sqrt(r())); M.q('#ffffff', .011, .011, .011, x, y + .008, z); }
+  // a careful plate gets three dots of sauce and a leaf. A careless one leaves a trail.
+  if (rim && w.plate >= 88) { for (let k = 0; k < 3; k++) M.s(color, .05 - k * .011, .012, .05 - k * .011, Math.cos(.5 + k * .2) * .5, .045, Math.sin(.5 + k * .2) * .5); for (const q of [-.5, .5]) M.s('#3f8f3a', .06, .008, .024, -.43 + q * .05, .05, -.3, 0, q + .6, .1); }
+  if (w.plate < 45) { const a = r() * 6.3, n = Math.round((60 - w.plate) / 5); for (let k = 0; k < n; k++) { const b = a + (r() - .5) * 1.5, d = .46 + r() * .2, s = .02 + r() * .045; M.s(color, s, .008, s * (.6 + r()), Math.cos(b) * d, rim ? .05 + (d - .46) * .2 : .06, Math.sin(b) * d, 0, r() * 6); } }
+  return M;
+}
+
 // ---------- finished dishes. Each kind of dish is put together the way it really is ----------
 const RANK = i => i.kind === 'starch' ? 0 : i.kind === 'legume' ? 1 : i.shape === 'sauce' ? 1.5 : ['meat', 'sea'].includes(i.kind) ? 2 : i.shape === 'crumb' ? 5 : 3;
 const WETS = new Set(['stock', 'miso', 'coconutmilk', 'dashi', 'bonebroth', 'redcurrypaste', 'greencurrypaste', 'milk', 'cream', 'tomatosauce', 'curry', 'gravy', 'redwine', 'whitewine', 'mole']);
@@ -283,7 +309,7 @@ function layout(lay, n, N, R, turn = 0) {
 function finished(style, xs, spots = {}, look = {}) {
   const seed = look.n || 7, vr = rng(seed), W = Array.from({ length: 10 }, () => vr()), way = (k, n) => Math.floor(W[k] * n), lay = look.lay && look.lay !== 'auto' ? look.lay : 'auto', turn = W[9] * 6.3;
   const M = builder(), base = xs.find(x => E.isBase(x.i)), rest = xs.filter(x => x !== base), solidOnes = rest.filter(x => !['sauce', 'spice'].includes(x.i.kind) && !WETS.has(x.i.id)), wets = rest.filter(x => WETS.has(x.i.id)), sauces = rest.filter(x => x.i.kind === 'sauce'), bc = base?.i.color || '#e0a45a', r = rng(seed % 9973 + xs.length);
-  const bits = (list, R, y, s, dome = 0) => list.forEach((x, n) => { const copies = lay === 'scatter' && !['meat', 'sea'].includes(x.i.kind) ? 3 : 1; for (let c = 0; c < copies; c++) { const [lx, lz, up] = layout(lay, n + c * list.length, list.length * copies, R, turn), p = c ? null : spots[x.k]?.p, px = p ? clamp(p[0] * .7, -R, R) : lx, pz = p ? clamp(p[1] * .7, -R, R) : lz, q = piece(x.i, x.m, x.k + 1); M.put(q.M, px, y + n * .012 + up + dome * (1 - (px * px + pz * pz) / (R * R + .01)), pz, r() * 6, s * q.s * (copies > 1 ? .62 : .92 + r() * .18)); } });
+  const bits = (list, R, y, s, dome = 0) => list.forEach((x, n) => { const copies = lay === 'scatter' && !['meat', 'sea'].includes(x.i.kind) ? 3 : 1; for (let c = 0; c < copies; c++) { const [lx, lz, up] = layout(lay, n + c * list.length, list.length * copies, R, turn), p = c ? null : spots[x.k]?.p, px = p ? clamp(p[0] * .7, -R, R) : lx, pz = p ? clamp(p[1] * .7, -R, R) : lz, q = piece(x.i, x.m, x.k + 1); M.put(q.M, px, y + n * .012 + up + dome * (1 - (px * px + pz * pz) / (R * R + .01)), pz, r() * 6, s * q.s * (copies > 1 ? .62 : .92 + r() * .18) * (1 + (r() - .5) * (look.rough || 0))); } });
   const drizzle = (c, y, R, n = 5) => { const p = []; for (let k = 0; k < n * 2; k++) p.push([(k % 2 ? 1 : -1) * R * (.55 + .4 * Math.sin(k)), y, -R + k / (n * 2 - 1) * 2 * R]); M.u(c, p, .022); };
   const fold = (x, z, a, shell, list, s = 1) => { const g = keep('shell', () => { const o = new T.CylinderGeometry(.27, .27, .5, 20, 1, true, PI * .75, PI * .5); return new T.CylinderGeometry(.16, .16, .5, 14, 1, true, 0, PI); }); M.parts.push([g, new T.Matrix4().compose(new T.Vector3(x, .17 * s, z), new T.Quaternion().setFromEuler(new T.Euler(0, a, 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(PI / 2, 0, PI / 2, 'ZXY'))), new T.Vector3(s, s, s)), C(shell)]); };
   const stack = (bottom, top, w, list, square) => { let y = .02; bottom(); y = .1; list.forEach((x, n) => { const c = x.i.color, k = x.i.kind, L = (q, h, o = 1) => { square ? M.b(q, w * 1.86 * o, h, w * 1.5 * o, 0, y + h / 2, 0, 0, n * .05) : M.c(q, w * o, h, 0, y + h / 2, 0); y += h; }; if (x.i.shape === 'leaf') { for (let j = 0; j < 9; j++) M.s(j % 2 ? c : lt(c, .25), w * .42, .03, w * .3, Math.cos(j * .7) * w * .86, y + .025 + (j % 2) * .014, Math.sin(j * .7) * w * .8, 0, -j * .7, .25); y += .045; } else if (k === 'dairy') { L(c, .028, 1); for (let j = 0; j < 4; j++) M.b(c, w * .34, .09, .02, Math.cos(j * 1.57 + .8) * w * .82, y - .055, Math.sin(j * 1.57 + .8) * w * .82, 0, -j * 1.57 + .77); } else if (['sauce', 'spice'].includes(k) || x.i.shape === 'crumb' && k !== 'meat') { L(c, .018, .93); M.s(c, .07, .05, .05, w * .8, y - .02, w * .35); } else if (['meat', 'sea', 'legume', 'egg'].includes(k)) { L(dk(c, .12), .11, 1.03); } else { for (let j = 0; j < 5; j++) M.c(j % 2 ? c : lt(c, .22), w * .42, .03, Math.cos(j * 1.26) * w * .52, y + .016 + (j % 2) * .012, Math.sin(j * 1.26) * w * .52); y += .045; } }); top(y); };
@@ -364,5 +390,5 @@ Object.assign(GOOD, {
 });
 const ICONC = { ribs: '#8a3a1e', ladle: '#d3d8dc', cloche: '#dfe6ea', shrimp: '#ff9a7a', avocado: '#4f7f3a', ringbun: '#ff8ab8', teapot: '#2aa39a', stein: '#ffb52e', chop: '#d9486a', basket: '#58a942', sprinkles: '#ef5da8', cup: '#6b3a1f', croissant: '#d9943a', chili: '#dc3a24', nest: '#f2cf7a', wedge: '#ffc52e', steak: '#a8432a', crab: '#e2502e', citrus: '#ff9a2e', scoop: '#ff9ac4', swirl: '#ffb0d0', ham: '#ef9a92', apple: '#dc3a24', flowers: '#ef5da8', book: '#2d62b8', record: '#7a2e8e', shirt: '#2aa39a', bear: '#b8743d', pepper: '#dc3a24' };
 const icon = (type, color) => { const M = builder(), m = ICON[type] || 'pepper'; (FOOD[m] || GOOD[m])(M, ICONC[m] || color, rng(5)); return M; };
-globalThis.MODELS = { builder, bake, whole, has, foodMesh, doneness, sear, finished, glassOf, layout, seedOf, icon, FOOD, GOOD, RANK, mix, lt, dk, keep };
+globalThis.MODELS = { cooked, burntBy, dressing, builder, bake, whole, has, foodMesh, doneness, sear, finished, glassOf, layout, seedOf, icon, FOOD, GOOD, RANK, mix, lt, dk, keep };
 })();

@@ -267,7 +267,7 @@ function makeOrder(s, r, opts = {}) {
     const usual = st?.usual && menu.find(m => m.id === st.usual);
     const fits = menu.filter(m => info.get(m.id).traits.includes(reg.trait));
     if (usual && r() < .65) { o.kind = 'usual'; o.id = usual.id; target = usual; first = pick(['The usual, please.', 'You know what I like.', 'Same as always.'], r); plain = `My usual. The ${usual.name}.`; }
-    else if (fits.length) { o.kind = 'trait'; o.trait = reg.trait; target = pick(fits, r); first = pick(D.TRAITS[reg.trait][1], r); plain = `I mean ${D.TRAITS[reg.trait][0]}.`; if (st?.usual && !usual) first = 'You took my usual off the menu? Fine. ' + first; }
+    else if (fits.length) { o.kind = 'trait'; o.trait = reg.trait; target = pick(fits, r); first = VOICES.crave(s, reg.trait, r); plain = `I mean ${D.TRAITS[reg.trait][0]}.`; if (st?.usual && !usual) first = 'You took my usual off the menu? Fine. ' + first; }
     else { o.kind = 'any'; first = `I was hoping for ${D.TRAITS[reg.trait][0]}, but surprise me.`; plain = 'Anything you are proud of.'; }
     if (reg.salt) o.salt = reg.salt;
     if (reg.avoid) o.avoid = reg.avoid;
@@ -280,9 +280,9 @@ function makeOrder(s, r, opts = {}) {
     else if (town?.id) { o.id = town.id; target = menu.find(m => m.id === town.id); first = town.first; plain = town.plain; }
     else if (town) { o.kind = 'any'; first = town.first; plain = town.plain; }
     else if (board && r() < .5) { o.id = board.id; target = board; first = 'I will take the special on the board.'; plain = `The blue plate. That is the ${board.name}.`; }
-    else if (roll < .3 || !traits.length) { o.id = target.id; first = pick([`One ${target.name}, please.`, `I hear the ${target.name} is good.`, `${target.name}. I have been thinking about it since noon.`], r); plain = `The ${target.name}.`; }
-    else if (roll < .9) { o.kind = 'trait'; o.trait = pick(local.length && r() < .5 ? local : traits, r); target = pick(menu.filter(m => info.get(m.id).traits.includes(o.trait)), r); first = pick(D.TRAITS[o.trait][1], r); plain = `I mean ${D.TRAITS[o.trait][0]}.`; }
-    else { o.kind = 'any'; first = pick(['Surprise me. I trust your face.', 'Whatever you would eat right now.', 'Your best plate. No pressure. Some pressure.'], r); plain = 'Really, anything you are proud of.'; }
+    else if (roll < .3 || !traits.length) { o.id = target.id; first = VOICES.dish(s, target.name, ['One ~, please.', 'I hear good things about the ~.', '~. I have been thinking about it since noon.'], r); plain = `The ${target.name}.`; }
+    else if (roll < .9) { o.kind = 'trait'; o.trait = pick(local.length && r() < .5 ? local : traits, r); target = pick(menu.filter(m => info.get(m.id).traits.includes(o.trait)), r); first = VOICES.crave(s, o.trait, r); plain = `I mean ${D.TRAITS[o.trait][0]}.`; }
+    else { o.kind = 'any'; first = VOICES.any(s, ['Surprise me. I trust your face.', 'Whatever you would eat right now.', 'Your best plate. No pressure. Some pressure.'], r); plain = 'Really, anything you are proud of.'; }
   }
   if (!easy && !reg) {
     if (r() < .32) {
@@ -293,8 +293,8 @@ function makeOrder(s, r, opts = {}) {
   }
   if (!easy && !reg && !opts.chef && !['courier', 'tourist'].includes(opts.who) && r() < .24) first = `${CITY.hello(s, r)} ${first}`;
   const extra = [], pe = [];
-  if (o.avoid) { extra.push(pick(D.AVOID[o.avoid][1], r)); pe.push(`No ${D.AVOID[o.avoid][0]}.`); }
-  if (o.salt !== 'normal') { extra.push(pick(D.SALT[o.salt][1], r)); pe.push(`And ${D.SALT[o.salt][0]}.`); }
+  if (o.avoid) { extra.push(VOICES.avoid(s, o.avoid, r)); pe.push(`No ${D.AVOID[o.avoid][0]}.`); }
+  if (o.salt !== 'normal') { extra.push(VOICES.salt(s, o.salt, r)); pe.push(`And ${D.SALT[o.salt][0]}.`); }
   if (again?.lead) first = `${again.lead} ${first}`; if (opts.party > 1) o.party = opts.party; if (opts.who) o.who = opts.who; if (opts.chef) o.chef = true; if (opts.seat) o.seat = opts.seat;
   o.line = [first, ...extra].join(' '); o.plain = [plain, ...pe].join(' ');
   return o;
@@ -314,10 +314,6 @@ const plateScore = pts => {
 const TOUCH = { lemon: ['Lemon', [0, 0, 2.3, 0, 0, 0, 0]], chili: ['Chili', [0, 0, 0, 0, 0, 2.4, 0]], butter: ['Butter', [.2, 0, 0, 0, 0, 0, 2.2]], honey: ['Honey', [0, 2.2, 0, 0, 0, 0, 0]], soy: ['Soy', [1, 0, 0, 0, 1.8, 0, 0]] };
 const touchOf = k => TOUCH[k] || LIFE.FLAVOR[k];
 const touchTaste = t => t?.length ? t.reduce((a, k) => a.map((v, j) => v + (touchOf(k)?.[1][j] || 0)), [0, 0, 0, 0, 0, 0, 0]) : null;
-// Meals and tips earned tonight, not spendable cash. Existing closeDay owns settlement.
-const pendingMealReceipts = log => round2((Array.isArray(log) ? log : []).reduce((n,g)=>n+(Number.isFinite(g?.paid)?g.paid:0)+(Number.isFinite(g?.tip)?g.tip:0),0));
-// Table receipts are booked in the same shift log and settled by closeDay; never add them to spendable cash here.
-const pendingTableReceipts = log => round2((Array.isArray(log) ? log : []).reduce((n,g)=>n+(Number.isFinite(g?.tab)&&g.tab>0?g.tab:0),0));
 // made: { recipe, used:[component indexes], prep, cook, salt 0-1, plate, patience 0-1 }
 function judge(s, order, made) {
   const info = analyse(made.recipe, s.custom, touchTaste(made.touch)), why = [];
@@ -509,10 +505,10 @@ function checkSave(s) {
     if (!has(D.CITIES, s.home)) s.home = 'newyork'; s.chapter = clamp(Math.floor(s.chapter ?? (s.won ? 1 : 0)) || 0, 0, CHAPTERS.length);
     const away = s.away && typeof s.away === 'object' ? s.away : {}; s.away = {}; if (!spot(s, s.place ||= 'home')) s.place = 'home';
     for (const id of Object.keys(away)) { const p = away[id]; if (id !== s.place && spot(s, id) && p && Number.isFinite(p.rep) && p.room && Array.isArray(p.room.items)) s.away[id] = { rep: p.rep, room: p.room, owned: Array.isArray(p.owned) ? p.owned : [], menu: book(p.menu), pantry: p.pantry || {}, fresh: p.fresh && typeof p.fresh === 'object' ? p.fresh : {}, crew: team(p.crew), candidates: null, biz: TOWN.fixBiz(p.biz) }; }
-    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); globalThis.BONDS?.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); globalThis.PEARL?.fix(s); HEIRS.fix(s); CART.fix(s); if (s.ahead && !(typeof s.ahead === 'object' && Number.isFinite(s.ahead.day) && s.ahead.at && typeof s.ahead.at === 'object')) delete s.ahead; { const k = s.street, w = v => typeof v === 'string'; const q = s.streetWeek; if (q && ![q.w, q.n, q.b].every(Number.isInteger)) delete s.streetWeek; if (k && !(w(k.c) && w(k.k) && Number.isInteger(k.id))) delete s.street; else if (k) k.near = (Array.isArray(k.near) ? k.near : []).filter(x => x && w(x.name) && Object.hasOwn(TOWN.TYPES, x.type)).slice(0, 2); } s.recipes.forEach(fixLook);
+    s.candidates = null; TOWN.startFranchise(s); LIFE.fix(s); CITY.fix(s); BRAND.fix(s); UPKEEP.fix(s); TALK.fix(s); globalThis.BONDS?.fix(s); STORY.fix(s); ROOTS.fix(s); ESTATE.fix(s); DAYS.fix(s); SAGA.fix(s); globalThis.PEARL?.fix(s); HEIRS.fix(s); CART.fix(s); VOICES.fix(s); LESSONS.fix(s); if (s.ahead && !(typeof s.ahead === 'object' && Number.isFinite(s.ahead.day) && s.ahead.at && typeof s.ahead.at === 'object')) delete s.ahead; { const k = s.street, w = v => typeof v === 'string'; const q = s.streetWeek; if (q && ![q.w, q.n, q.b].every(Number.isInteger)) delete s.streetWeek; if (k && !(w(k.c) && w(k.k) && Number.isInteger(k.id))) delete s.street; else if (k) k.near = (Array.isArray(k.near) ? k.near : []).filter(x => x && w(x.name) && Object.hasOwn(TOWN.TYPES, x.type)).slice(0, 2); } s.recipes.forEach(fixLook);
     return s.recipes.length ? s : null;
   } catch { return null; }
 }
 
-globalThis.ENGINE = { get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, pendingMealReceipts, pendingTableReceipts, judge, regularsToday, meetRegular, closeDay, newFaces, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
+globalThis.ENGINE = { get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, newFaces, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
 })();
