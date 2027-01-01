@@ -133,3 +133,5 @@ nav{margin-inline:-16px;padding-inline:16px}.foot{margin-inline:-16px;padding-in
 .hintb{position:absolute;right:14px;bottom:78px;z-index:2;background:var(--cream);color:var(--plum);min-height:44px;padding:0 16px;font-weight:800;border-radius:12px}.hintb.glow{background:#ffd23f}
 .side{font-style:normal;background:var(--plum);color:var(--cream);border-radius:7px;padding:1px 7px;margin-right:6px;font-size:13px}.notec{margin-bottom:12px;border-left:5px solid #2aa39a}
 .pan.tight .row{flex-wrap:nowrap}.pan.tight .heat{flex:2.1 1 0;min-width:0}.pan.tight .heat button{padding:4px 0;font-size:13px;min-width:0}.pan.tight .row>button{flex:1 1 0;min-width:0}.desk{flex-wrap:nowrap}.desk button{flex:none}
+.facts dd{text-align:right}.facts{font-size:14px}
+#sheet .facts{grid-template-columns:minmax(36%,max-content) minmax(0,1fr);gap:6px 12px;margin:4px 0 10px}
