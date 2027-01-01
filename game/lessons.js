@@ -75,6 +75,7 @@ function pan(p) {
   return p.heat ? 'Leave it alone. When the underside says Golden, flip it.'.replace('underside', p.w.flip ? 'underside' : 'hot side').replace('flip', p.w.flip ? 'flip' : 'turn') : 'It will not brown on Low. Turn it up to Medium.';
 }
 // the one finishing touch that helps this dish most, if any does
+const side = (k, n) => n < 2 ? '' : k === 0 ? 'Left' : k === n - 1 ? 'Right' : 'Middle';
 // true when that hint cannot wait
 const urgent = t => /now|Flip it|Stir it|Shake|Take it off|Turn (it|the heat)/.test(t) && !/^(Leave|Let|Now this|Nothing|Good)/.test(t);
 function touchFor(s, r, had = [], order = null) { const q = t => E().analyse(r, s.custom, E().touchTaste(t)).quality, base = q(had), L = Object.keys(LIFE.touches(s)).filter(k => !E().touchBad(k, order)).map(k => [k, q([...had, k]) - base]).sort((a, b) => b[1] - a[1]); return L[0]?.[1] >= 3 ? L[0][0] : null; }
@@ -87,11 +88,53 @@ function hint(s, phase, x) {
     const bad = o.avoid && x.pick.comps.map((c, k) => [E().ing(c.ing, s.custom), k]).find(([i, k]) => i && E().tagged(i, o.avoid) && !x.skip.has(k) && !x.swap?.[k]); if (bad) return `They said no ${DATA.AVOID[o.avoid][0].replace(' and ', ' or ')}. Tap ${low(bad[0].name)} to leave it out.`; const out = x.pick.comps.map((c, k) => [c, k]).find(([c, k]) => !(s.pantry[c.ing] > 0) && !x.swap?.[k] && !x.skip.has(k) && E().swapFor(s, c.ing, x.pick.comps.map(c => c.ing))); if (out) return `There is no ${low(name(out[0].ing))} left. Tap Swap it in to use ${low(E().swapFor(s, out[0].ing, x.pick.comps.map(c => c.ing)).name)}.`; if (!fits(x.pick)) return 'This is not what they asked for. Tap Other dish.'; return 'These go in the dish, and they can have all of it. Start cooking.'.replace(', and they can have all of it', x.skip.size ? ', without what you left out' : ', and they can have all of it');
   }
   if (phase === 'prep') { if (x.dough) return !x.dough.n ? 'Push once to start.' : STOVE.puff(x.dough) < .95 ? 'Wait for it to puff back up.' : 'Now. Push.'; const n = x.need - x.marks; return n > 0 ? `Tap the board right on a red mark. ${n} to go.` : 'Nice. On to the next thing.'; }
-  if (phase === 'cook') { const on = x.groups.filter(g => g.on != null); if (!on.length) return x.groups.every(g => g.done) ? 'Off the heat. Salt comes next.' : 'Tap a food below to start it.'; const L = on.map(g => [g, pan(g.p)]).sort((a, b) => urgent(b[1]) - urgent(a[1])), [g, t] = L[0], more = x.groups.find(g => !g.done && g.on == null); if (!urgent(t) && more && on.length < x.pans) return `There is a free burner. Start the ${low(more.foods[0].name)} too.`; return on.length > 1 ? `${g.foods[0].name}: ${t[0].toLowerCase() + t.slice(1)}` : t; }
+  if (phase === 'cook') { const on = x.groups.filter(g => g.on != null); if (!on.length) return x.groups.every(g => g.done) ? 'Off the heat. Salt comes next.' : 'Tap a food below to start it.'; const L = on.map(g => [g, pan(g.p)]).sort((a, b) => urgent(b[1]) - urgent(a[1])), [g, t] = L[0], more = x.groups.find(g => !g.done && g.on == null); if (!urgent(t) && more && on.length < x.pans) return `There is a free burner. Start the ${low(more.foods[0].name)} too.`; return on.length > 1 ? `${side(g.on, x.pans)} pan, ${low(g.foods[0].name)}: ${t[0].toLowerCase() + t.slice(1)}` : t; }
   if (phase === 'season') { const k = o.salt || 'normal', [a, b] = E().SALT_BAND[k], t = x.touch || []; if (x.salt < a) return k === 'normal' ? 'They did not mention salt. Hold the button until the bar reaches Regular.' : `They asked for ${k === 'light' ? 'very little' : 'a lot of'} salt. Hold the button until the bar reaches ${SALT[k]}.`; if (x.salt > b) return 'That is more salt than they wanted. Nothing to do now but finish well.'; if (t.length) return 'That is enough. Tap Done.'; const f = touchFor(s, x.recipe, [], o); return f ? `The salt is right. A little ${low(E().touchOf(f)[0])} would help this one.` : 'The salt is right, and it needs nothing else. Tap Done.'; }
   if (phase === 'plate') { const P = x.spots; if (!x.left) return E().plateScore(P) >= 80 ? 'That looks good. Serve it.' : 'It is crowded, or leaning to one side. Plate it again and spread it out.'; if (!P.length) return 'Put the first thing near the middle.'; const cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length; return Math.hypot(cx, cy) > .12 ? `There is room at the ${Math.abs(cx) > Math.abs(cy) ? cx > 0 ? 'left' : 'right' : cy > 0 ? 'top' : 'bottom'}. Put it there.` : 'Put it beside the others, with a little space.'; }
   return '';
 }
+
+// ---------- running the place ----------
+// four decisions with no risk. Every number comes from the same rules the restaurant runs on, so what you learn here is true out there
+const cash = n => '$' + n.toFixed(2).replace(/\.00$/, ''), DESK_PAYS = 15;
+const DESK = [
+  { id: 'price', title: 'What is it worth?', what: 'Set a price people will pay.', make() {
+    const r = DATA.STARTERS[0], fair = E().analyse(r).fair, half = n => Math.round(n * 2) / 2, kinds = Object.values(TOWN.WHO).filter(w => w.budget), at = k => half(fair * k), leave = p => kinds.filter(w => p > fair * w.budget).length, out = p => `At ${cash(p)}, ${leave(p) ? `${leave(p)} of ${kinds.length} kinds of guest would read a menu like that and leave, and the ones who stay would grumble` : 'nobody leaves'}.`;
+    return { ask: `Your ${r.name.toLowerCase()} are worth about ${cash(half(fair))} to most people. What do you charge?`, options: [[cash(at(.7)), `People are pleased, but every plate gives away ${cash(at(1) - at(.7))}. A little under is a nice surprise. This much is rent money.`], [cash(at(1.05)), `${out(at(1.05))} Up to about a tenth over what it is worth costs you nothing. Past that, they notice.`, 1], [cash(at(1.7)), out(at(1.7))]] };
+  } },
+  { id: 'stock', title: 'Fish on sale', what: 'Buy for tonight, and not for hope.', make() {
+    const s = E().newGame({ name: 'x', cuisines: [], seed: 1 }), i = E().ing('whitefish', {}), need = 6, big = 24; s.pantry = { whitefish: big }; s.fresh = { whitefish: 100 }; let nights = 0; while (s.pantry.whitefish && nights < 9) { nights++; E().fade(s); } const used = Math.min(big, need * nights), lost = big - used;
+    return { ask: `You cook about ${need} pieces of fish a night, and you have no fridge yet. The stall has ${big} at half price. What do you do?`, options: [[`Take all ${big}`, `Fish keeps ${nights} night${nights === 1 ? '' : 's'} here without a fridge. You would cook ${used} and throw out ${lost}, so you paid ${cash(big * i.price / 2)} for ${cash(used * i.price)} of fish. It also tastes older every night.`], [`Buy ${need}, and come back tomorrow`, `Fish keeps ${nights} night${nights === 1 ? '' : 's'} here without a fridge, and the second night it is already tired. Fresh food is worth points on every plate. A fridge makes it last about three times as long, and then a sale is worth a look.`, 1], ['Take fish off the menu', 'That would be safe, but some people only come in for something from the sea. Small amounts, often, and you can keep them.']] };
+  } },
+  { id: 'menu', title: 'The fourth dish', what: 'Give more people a reason to come in.', make() {
+    const of = r => E().analyse(r).traits, L = DATA.STARTERS, all = Object.keys(DATA.TRAITS).length, have = L.slice(0, 2), set = a => new Set(a.flatMap(of)).size, base = set(have), gain = r => set([...have, r]) - base, rest = L.filter(r => !have.includes(r)).sort((a, b) => gain(b) - gain(a)), best = rest[0], same = rest.filter(r => gain(r) === gain(rest.at(-1))).at(-1), near = rest.find(r => gain(r) > gain(same) && gain(r) < gain(best));
+    const says = r => `${r.name} answers ${gain(r) ? `${gain(r)} craving${gain(r) === 1 ? '' : 's'} nothing else on your menu does` : 'nothing your menu does not answer already'}. That makes ${base + gain(r)} of the ${all} things people ask for.`;
+    return { ask: `You serve ${have.map(r => r.name.toLowerCase()).join(' and ')}. There is room for one more dish. Which one brings in somebody new?`, options: [[same.name, says(same)], ...(near ? [[near.name, `${says(near)} There is a better one here.`]] : []), [best.name, `${says(best)} People ask for a feeling, like “something crunchy” or “something from the sea.” Cover more of them, and fewer leave unhappy.`, 1]] };
+  } },
+  { id: 'books', title: 'Busy and broke', what: 'Read a bad night, and fix the right line.', make() {
+    const N = { 'Food sales': 104, Tips: 11, 'Groceries bought': -71, Rent: -24, 'Power, gas and napkins': -9 }, sum = Object.values(N).reduce((a, b) => a + b, 0), share = Math.round(71 / 104 * 100);
+    return { table: N, sum, ask: `A good crowd, and you made ${cash(sum)}. $29 of food went in the bin. What do you change first?`, options: [['Find a cheaper place', 'Rent is $24 whether you sell one plate or forty. Moving costs more than it saves, and it is not where the money went.'], ['Buy less at a time', `Groceries took ${share}% of what you sold, and $29 of that was thrown away. Without it you would have made ${cash(sum + 29)} on the same night, with the same guests.`, 1], ['Pay for an ad', 'More guests would help a little, but a kitchen that bins this much keeps losing it. Fix the leak before you turn up the tap.']] };
+  } },
+];
+const desk = id => DESK.find(d => d.id === id), deskDone = (s, id) => !!s.school?.desk?.includes(id), deskNext = s => s.day > 1 && DESK.find(d => !deskDone(s, d.id)) || null;
+// pays once, for the right answer. However many tries it took
+function decide(s, id, k) { const o = desk(id)?.make().options[k]; if (!o) return null; const right = o[2] === 1, first = right && !deskDone(s, id); if (first) { (book(s).desk ||= []).push(id); s.cash = E().round2(s.cash + DESK_PAYS); } return { right, text: o[1], paid: first ? DESK_PAYS : 0 }; }
+
+// the first time you open each page: what it is for, and one thing that is easy to miss
+const NOTES = {
+  recipes: ['What you serve', 'Every dish has a quality score, and it comes from balance: salty, sour, rich, and something fresh. Three dishes for three different moods beat three of the same kind.'],
+  drinks: ['Something to sip', 'Guests who sit down often order a drink, and it is money you do not have to cook for. Put a few on the list.'],
+  market: ['Everything you can cook with', 'Fresh food fades every night, and faster without a fridge. Food in season costs less. You can also just buy tonight’s list from the Tonight page.'],
+  store: ['The room and the tools', 'A nicer room keeps people at the table. In the kitchen, every step you walk between stations costs time while they wait.'],
+  people: ['Who works here', 'Wages are due every night, busy or slow. Get good at a station yourself first, and then somebody can work it for you.'],
+  brand: ['Your name on a bottle', 'You can make a sauce, a drink or a frozen meal and sell it to other shops. It costs money before it earns any, so it is for when you have some put by.'],
+  money: ['Where it all goes', 'Rent is due every night. After a bad one, look for the biggest line first.'],
+  street: ['Your neighbors and rivals', 'See what they cook and what they charge. Eating at their place costs a little, and you may come home with a new trick.'],
+  own: ['Owning instead of renting', 'A building you own can pay you rent. Keep a few nights of cash back, because your own rent is still due while it is empty.'],
+  map: ['Other towns', 'Every city likes different food. A place you are not standing in only opens if it has a manager and something on its menu.'],
+  you: ['You, when you are not cooking', 'Tired hands cook worse, and so do worried ones. A night off is not wasted.'],
+};
+const LATE = ['brand', 'own', 'map'], note = (s, tab) => NOTES[tab] && s.hints !== 0 && !s.school?.seen?.includes(tab) && (s.day <= 20 || LATE.includes(tab)) ? NOTES[tab] : null, noted = (s, tab) => { const b = book(s); if (NOTES[tab] && !b.seen?.includes(tab)) (b.seen ||= []).push(tab); };
 
 // ---------- what to work on ----------
 // how your own hands have been doing lately. Only what you did yourself counts
@@ -106,11 +149,11 @@ function advice(s) {
   const high = menu.find(r => r.price > E().analyse(r, s.custom).fair * 1.2); if (high) L.push({ title: `${high.name} is priced high`, text: 'Some people will read the menu and walk out. Bring it down a little and see if more stay.' });
   if (b?.n >= 4) { const k = HANDS.filter(k => b.hand[k] != null).sort((x, y) => b.hand[x] - b.hand[y])[0]; if (b.hand[k] < 68) L.push({ title: WEAK[k][0], text: `Lately you average ${Math.round(b.hand[k])} out of 100. ${WEAK[k][1]}`, lesson: WEAK[k][2] }); }
   if (menu.length < E().menuSlots(s) && s.recipes.some(r => !s.menu.includes(r.id))) L.push({ title: 'There is room on your menu', text: 'More kinds of dishes means more people find something they want.', tab: 'recipes', label: 'Add a dish' });
-  const n = next(s); if (n) L.push({ title: `Practice plate: ${n.title}`, text: `${n.what} No clock, and nothing is charged. Prize: ${low(prizeOf(s, n)[0]) + prizeOf(s, n).slice(1)}.`, lesson: n.id }); return L[0] || null;
+  const n = next(s), d = deskNext(s); if (d && (!n || (n.set === 2 || b?.done.length > (b?.desk?.length || 0)))) L.push({ title: `A decision: ${d.title}`, text: `${d.what} It is only on paper, and the right answer pays $${DESK_PAYS}.`, desk: d.id }); if (n) L.push({ title: `Practice plate: ${n.title}`, text: `${n.what} No clock, and nothing is charged. Prize: ${low(prizeOf(s, n)[0]) + prizeOf(s, n).slice(1)}.`, lesson: n.id }); return L[0] || null;
 }
 function fix(s) {
   if (s.hints !== undefined && s.hints !== 0 && s.hints !== 1) delete s.hints; const b = s.school; if (b === undefined) return; if (!obj(b) || !Array.isArray(b.done)) { delete s.school; return; }
-  const hand = {}; for (const k of HANDS) if (Number.isFinite(b.hand?.[k])) hand[k] = Math.min(100, Math.max(0, b.hand[k])); s.school = { done: [...new Set(b.done.filter(by))], hand, n: Number.isInteger(b.n) && b.n > 0 ? b.n : 0, hush: Number.isInteger(b.hush) ? b.hush : 0 };
+  const hand = {}; for (const k of HANDS) if (Number.isFinite(b.hand?.[k])) hand[k] = Math.min(100, Math.max(0, b.hand[k])); s.school = { done: [...new Set(b.done.filter(by))], hand, n: Number.isInteger(b.n) && b.n > 0 ? b.n : 0, hush: Number.isInteger(b.hush) ? b.hush : 0 }; const only = (v, ok) => Array.isArray(v) ? [...new Set(v.filter(ok))] : []; s.school.desk = only(b.desk, desk); s.school.seen = only(b.seen, k => typeof k === 'string' && Object.hasOwn(NOTES, k));
 }
-globalThis.LESSONS = { LATER, open, urgent, LIST, BONUS, HANDS, by, done, next, prizeOf, reward, room, orderOf, grade, pan, touchFor, hint, track, advice, book, fix };
+globalThis.LESSONS = { DESK, DESK_PAYS, NOTES, desk, deskDone, deskNext, decide, note, noted, side, LATER, open, urgent, LIST, BONUS, HANDS, by, done, next, prizeOf, reward, room, orderOf, grade, pan, touchFor, hint, track, advice, book, fix };
 })();
