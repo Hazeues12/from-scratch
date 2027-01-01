@@ -71,10 +71,11 @@ function render(top) {
 }
 const placeName = id => { const p = E.spot(S, id); return id === 'home' ? `${p.name}, ${p.city}` : p.name; }, here = () => E.spot(S);
 const hudShift = () => `<span class="name">${esc(S.name)}</span><span class="tag" id="left">${CO.left} to go</span>${btn('settings', 'Menu')}`;
+const tillText = () => { const pending = V?.contest ? 0 : E.round2(E.pendingMealReceipts(V?.log) + E.pendingTableReceipts(V?.log)); return `Cash ${usd(S.cash)}${pending ? ` · Pending ${usd(pending)}` : ''}`; };
 const hudShop = () => `<span class="name">${S.place.includes('~') ? esc(here().name) : esc(S.name) + (S.place === 'home' ? '' : `, ${esc(here().name)}`)}</span><span class="tag">${usd(S.cash)}</span>${btn('settings', 'Settings')}`;
 const HUD = {
   title: () => '<div class="logo">From<br>Scratch</div>', hub: hudShop, close: hudShop, evening: hudShop, bake: hudShop, intro: () => '', job: hudShop, shift: hudShift, duel: () => '', photo: () => '', lab: () => '',
-  service: () => `<span class="tag" id="left"></span><span class="name" id="foe"></span>${V?.duel || V?.help ? '' : `<span class="tag" id="till">${usd(S.cash)}</span>`}${btn('settings', V?.help ? 'Menu' : 'Pause')}`,
+  service: () => `<span class="tag" id="left"></span><span class="name" id="foe"></span>${V?.duel || V?.help ? '' : `<span class="tag" id="till" title="Meal sales, tips and table extras pending until night close; costs not deducted.">${tillText()}</span>`}${btn('settings', V?.help ? 'Menu' : 'Pause')}`,
 };
 const PANEL = {
   photo: () => PH.view(),
@@ -338,7 +339,7 @@ function react(g, sat, stay, line, bites) { const said = () => { if (V && need()
 // a plate a friend cooked on their own phone
 function served(g, made, pick, spots, by) {
   const z = settle(g, made, pick, E.judge(S, g.order, made), by); if (z.sat >= 40 || z.stay.in) W.seat(g.key, W.dish(made.recipe, S.custom, made.used, spots), g.spot, z.stay); syncGuests(); W.setHour(hourNow()); streak(z.sat); X.fx(z.sat >= 60 ? 'cash' : 'ding');
-  if (z.paper) V.stories.push({ name: `${by} cooked for ${STORY.CRITICS[g.crit].name}`, text: `“${z.paper.text}”` }); if (z.visa) V.stories.push({ name: `Passport stamped: ${z.visa.country}`, text: `${by} cooked it. ${z.visa.n} of ${D.COUNTRIES.length} places so far.` }); toast(`${by} served ${(called(g) || 'a guest').split(',')[0]}: ${z.sat} out of 100.`); keepNight(); const e = $('#till'); if (e) e.textContent = usd(S.cash); return z;
+  if (z.paper) V.stories.push({ name: `${by} cooked for ${STORY.CRITICS[g.crit].name}`, text: `“${z.paper.text}”` }); if (z.visa) V.stories.push({ name: `Passport stamped: ${z.visa.country}`, text: `${by} cooked it. ${z.visa.n} of ${D.COUNTRIES.length} places so far.` }); toast(`${by} served ${(called(g) || 'a guest').split(',')[0]}: ${z.sat} out of 100.`); keepNight(); const e = $('#till'); if (e) e.textContent = tillText(); return z;
 }
 // three good plates in a row and the whole room relaxes. The rest of the queue feels it.
 function streak(sat) { V.hot = sat >= 75 ? V.hot + 1 : 0; if (V.hot && V.hot % 3 === 0) { V.queue.slice(1).forEach(g => g.wait = Math.min(g.max, g.wait + 12)); toast(`${V.hot} good plates in a row. The room can feel it.`); X.fx('win'); } }

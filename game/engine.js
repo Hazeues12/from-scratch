@@ -314,6 +314,10 @@ const plateScore = pts => {
 const TOUCH = { lemon: ['Lemon', [0, 0, 2.3, 0, 0, 0, 0]], chili: ['Chili', [0, 0, 0, 0, 0, 2.4, 0]], butter: ['Butter', [.2, 0, 0, 0, 0, 0, 2.2]], honey: ['Honey', [0, 2.2, 0, 0, 0, 0, 0]], soy: ['Soy', [1, 0, 0, 0, 1.8, 0, 0]] };
 const touchOf = k => TOUCH[k] || LIFE.FLAVOR[k];
 const touchTaste = t => t?.length ? t.reduce((a, k) => a.map((v, j) => v + (touchOf(k)?.[1][j] || 0)), [0, 0, 0, 0, 0, 0, 0]) : null;
+// Meals and tips earned tonight, not spendable cash. Existing closeDay owns settlement.
+const pendingMealReceipts = log => round2((Array.isArray(log) ? log : []).reduce((n,g)=>n+(Number.isFinite(g?.paid)?g.paid:0)+(Number.isFinite(g?.tip)?g.tip:0),0));
+// Table receipts are booked in the same shift log and settled by closeDay; never add them to spendable cash here.
+const pendingTableReceipts = log => round2((Array.isArray(log) ? log : []).reduce((n,g)=>n+(Number.isFinite(g?.tab)&&g.tab>0?g.tab:0),0));
 // made: { recipe, used:[component indexes], prep, cook, salt 0-1, plate, patience 0-1 }
 function judge(s, order, made) {
   const info = analyse(made.recipe, s.custom, touchTaste(made.touch)), why = [];
@@ -510,5 +514,5 @@ function checkSave(s) {
   } catch { return null; }
 }
 
-globalThis.ENGINE = { get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, judge, regularsToday, meetRegular, closeDay, newFaces, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
+globalThis.ENGINE = { get mates() { return mates; }, set mates(n) { mates = clamp(Math.floor(n) || 0, 0, 3); }, freshness, nightsLeft, freshOf, fade, swapFor, HERBS, TOUCH, touchOf, touchTaste, washDishes, canShift, SHIFT, TAB_MAX, clamp, round2, rng, pick, has, text, ing, tagged, fit, bestMethod, analyse, newGame, forSale, canBuy, menuSlots, burners, finished, level, ambience, rent, guestCount, portions, menuRecipes, patienceFor, doneZone, shoppingList, buy, stockUp, makeOrder, SALT_BAND, saltScore, cookScore, cutScore, plateScore, pendingMealReceipts, pendingTableReceipts, judge, regularsToday, meetRegular, closeDay, newFaces, makeCandidates, goals, advance, CHAPTERS, spot, placeIds, at, worker, crewCap, canOpen, openPlace, freshPlace, travel, runPlace, payroll, seats, isBase, dishStyle, DISHES, LAYOUTS, PLATES, fixLook, STYLE_VESSEL, priceAt, cleanIngredient, cleanDraft, checkSave };
 })();
