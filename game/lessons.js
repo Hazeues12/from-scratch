@@ -16,7 +16,7 @@ const LIST = [
     ok: (m, j, used) => j.season >= 55 && !used.some(i => E().tagged(i, 'allium')), good: 'No onion, and hardly any salt. They will remember that you listened.', miss: 'Before you start cooking, tap the onion to leave it out. At the salt, let go early, at Light.', prize: 'notebook' },
   { id: 'touch', title: 'The last ten seconds', what: 'Taste it, finish it with one thing, and give the plate some room.', line: 'Make me look twice at it.', plain: 'It should taste finished, and look like somebody cared.', order: { kind: 'any', salt: 'normal' },
     dishes: [dish('rice', 'Egg and scallion rice', 'bowl', [['egg', 'P'], ['rice', 'S'], ['scallion', 'R'], ['carrot', 'S']])],
-    ok: m => m.touch.length > 0 && m.plate >= 75 && !tooMuch(m.touch), good: 'One dash of the right thing, and room on the plate. That is most of what people call talent.', miss: 'Tap Taste it, add one thing it is missing, and spread the food out when you plate it.', prize: 'hothoney' },
+    ok: m => m.touch.length === 1 && lifts(m) >= 3 && m.plate >= 75, why: m => m.touch.length > 1 ? 'That is more than one thing. Two flavors at the end start to argue. Pick the one it is missing, add it once, and stop.' : m.touch.length && lifts(m) < 3 ? `The ${E().touchOf(m.touch[0])[0].toLowerCase()} did not change much. Taste it first. This dish is short on something sharper or saltier.` : '', good: 'One dash of the right thing, and room on the plate. That is most of what people call talent.', miss: 'Tap Taste it, add one thing it is missing, and spread the food out when you plate it.', prize: 'hothoney' },
   // the second set, for somebody who has worked a few nights
   { id: 'oil', set: 2, title: 'Hot oil', what: 'Crust and inside cook at the same time now. Keep the oil hot and catch them both green.', line: 'Potatoes. I want to hear them from across the table. And do not be shy with the salt.', plain: 'Crisp outside, soft inside, plenty of salt.', order: { kind: 'any', salt: 'heavy' },
     dishes: [dish('potato', 'Fried potatoes and lemon', 'plate', [['potato', 'D'], ['lemon', 'R'], ['parsley', 'R']])],
@@ -31,7 +31,7 @@ const LIST = [
     dishes: [dish('egg', 'Egg and tomato toast', 'plate', [['bread', 'G'], ['egg', 'P'], ['tomato', 'R'], ['basil', 'R']])],
     ok: m => m.swaps > 0, good: 'Mint for basil. Nobody sent it back. Knowing what can stand in for what keeps a kitchen open.', miss: 'The basil is out. Before you start cooking, tap Swap it in under the ingredients.', prize: 'herboil' },
 ];
-const tooMuch = t => t.some(k => t.filter(x => x === k).length > 2), by = id => LIST.find(l => l.id === id);
+const by = id => LIST.find(l => l.id === id);
 const book = s => s.school ||= { done: [], hand: {}, n: 0, hush: 0 }, done = (s, id) => !!s.school?.done.includes(id), open = (s, l) => l.set !== 2 || s.day >= LATER || LIST.every(x => x.set === 2 || done(s, x.id)), next = (s, id) => { const k = LIST.findIndex(l => l.id === id) + 1; return [...LIST.slice(k), ...LIST.slice(0, k)].find(l => open(s, l) && !done(s, l.id)) || null; }, FLAVORS = ['hothoney', 'shallots', 'herboil'];
 const worth = { knife: 45, notebook: 35, hothoney: 15, shallots: 15, herboil: 15 };
 // the prize, or the money it is worth if you have one already
@@ -49,12 +49,13 @@ function room(s, id) {
 }
 const orderOf = id => { const l = by(id); return { avoid: null, ...l.order, who: 'elder', party: 1, line: l.line, plain: l.plain }; };
 // a dish with its chicken left out teaches nothing, so everything has to be in it except what they asked you to leave out
+const lifts = m => E().analyse(m.recipe, {}, E().touchTaste(m.touch)).quality - E().analyse(m.recipe).quality; // how much better the last touch made it
 function grade(id, made, j) {
   const l = by(id), food = k => E().ing(made.recipe.comps[k].ing, {}), used = made.used.map(food), gone = made.recipe.comps.map((_, k) => k).filter(k => !made.used.includes(k)).map(food).find(i => i && !(l.order.avoid && E().tagged(i, l.order.avoid)));
   if (gone && !(l.out && gone.id === l.out)) return { ok: false, head: 'Nearly', text: `Keep the ${gone.name.toLowerCase()} in the dish. That is the part worth practicing.` };
   const wrong = (made.touch || []).find(k => E().touchBad(k, l.order)); if (wrong) return { ok: false, head: 'Nearly', text: `They asked for no ${E().touchBad(wrong, l.order).replace(' and ', ' or ')}, and there is some in the ${E().touchOf(wrong)[0].toLowerCase()} you finished it with. A finishing touch counts too.` };
   const ok = !!l.ok(made, j, used), n = { cutting: made.prep, pan: made.cook, salt: j.season, plating: made.plate }, low = Object.keys(n).sort((a, b) => n[a] - n[b])[0], weak = ok && n[low] < 60;
-  return { ok, head: !ok ? 'Nearly' : weak ? 'You got through it' : 'You have got it', text: !ok ? l.miss : weak ? `The prize is yours. The ${low} needs another go, though: ${n[low]} out of 100.` : l.good };
+  return { ok, head: !ok ? 'Nearly' : weak ? 'You got through it' : 'You have got it', text: !ok ? l.why?.(made) || l.miss : weak ? `The prize is yours. The ${low} needs another go, though: ${n[low]} out of 100.` : l.good };
 }
 
 // ---------- hints ----------
