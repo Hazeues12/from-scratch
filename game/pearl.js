@@ -56,5 +56,18 @@ function fix(s) {
   s.pearl = { done: [...new Set(p.done.filter(x => CARDS.some(c => c.id === x)))], items: int(p.items, 3), talk: p.talk ? 1 : 0, due: int(p.due), tries: int(p.tries), met: int(p.met), seen: int(p.seen) };
 }
 const EIGHTH = { title: 'Pearl’s Sunday chicken', text: 'Chicken, stock, carrot, celery, thyme, and something soft to soak it up. I never sold it. You can.' };
-globalThis.PEARL = { EIGHTH, CARDS, NEED, PASS, TUCKED, SUNDAY, OPENING, begin, card, count, ready, isDone, talked, due, guest, dress, meal, missed, night, fix, on };
+// ---------- the recipe box: a third dish in the first week, and you choose it ----------
+// three cards from three kitchens. What they add to your menu counts most, and somebody always needs a plate with no meat
+const word = t => ({ noodle: 'noodles', bready: 'bread', veggie: 'meat-free' })[t] || t;
+function box(s) {
+  if (!on(s) || s.place !== 'home' || s.day < 2 || s.day > 9 || s.seenHelp?.box || s.recipes.length > 3) return null;
+  const E = ENGINE, D = DATA, r = E.rng(s.seed + 41), of = x => E.analyse(x, {}).traits, have = new Set(s.recipes.flatMap(x => E.analyse(x, s.custom).traits)), own = s.recipes.map(x => x.id), out = [];
+  const L = D.STARTERS.filter(x => !own.includes(x.id) && !s.cuisines.includes(x.cuisine)).map(x => ({ r: x, adds: of(x).filter(t => !have.has(t)).map(word), v: of(x).filter(t => !have.has(t)).length + r() * 2, meatless: of(x).includes('veggie') })).sort((a, b) => b.v - a.v);
+  const take = x => x && out.every(o => o.r.cuisine !== x.r.cuisine) && out.push(x); if (!have.has('veggie')) take(L.find(x => x.meatless)); for (const x of L) if (out.length < 3) take(x); return out.sort((a, b) => a.r.name < b.r.name ? -1 : 1);
+}
+function keep(s, id) {
+  const x = box(s)?.find(o => o.r.id === id); if (!x) return null; const r = { ...x.r, comps: x.r.comps.map(c => ({ ...c })) }; r.price = ENGINE.analyse(r, s.custom).fair;
+  s.recipes.push(r); if (s.menu.length < ENGINE.menuSlots(s)) s.menu.push(r.id); (s.seenHelp ||= {}).box = 1; return r;
+}
+globalThis.PEARL = { box, keep, EIGHTH, CARDS, NEED, PASS, TUCKED, SUNDAY, OPENING, begin, card, count, ready, isDone, talked, due, guest, dress, meal, missed, night, fix, on };
 })();

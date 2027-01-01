@@ -286,7 +286,7 @@ function makeOrder(s, r, opts = {}) {
   }
   if (!easy && !reg) {
     if (r() < .32) {
-      const can = Object.keys(D.AVOID).filter(tag => { const c = target.comps.map(c => ing(c.ing, s.custom)); const k = c.filter(i => tagged(i, tag)).length; return k > 0 && c.length - k >= 3 && !(o.kind === 'dish' && (['meat', 'sea'].includes(tag) || c.some(i => tagged(i, tag) && target.name.toLowerCase().includes(i.name.toLowerCase().split(' ').pop())))) && !(o.trait === 'spicy' && tag === 'hot') && !(o.trait === 'meaty' && tag === 'meat') && !(o.trait === 'seafood' && tag === 'sea') && !(o.trait === 'rich' && tag === 'dairy'); });
+      const can = Object.keys(D.AVOID).filter(tag => { const c = target.comps.map(c => ing(c.ing, s.custom)); const k = c.filter(i => tagged(i, tag)).length; return k > 0 && c.length - k >= 3 && !(o.kind === 'dish' && ['meat', 'sea'].includes(tag)) && !c.some(i => tagged(i, tag) && target.name.toLowerCase().includes(i.name.toLowerCase().split(' ').pop())) && !(o.trait === 'spicy' && tag === 'hot') && !(o.trait === 'meaty' && tag === 'meat') && !(o.trait === 'seafood' && tag === 'sea') && !(o.trait === 'rich' && tag === 'dairy'); });
       if (can.length) o.avoid = pick(can, r);
     }
     if (r() < .28) o.salt = r() < .5 ? 'light' : 'heavy';
@@ -363,7 +363,7 @@ function judge(s, order, made) {
   tip = Math.round(tip * plates * 4) / 4;
   let rep = (sat - 55) / 25; if (rep > 0) rep *= (1 - s.rep / 130) * (finished(s, 'fame') ? 1.3 : 1); rep *= order.who === 'critic' ? 5 : order.who === 'foodie' ? 1.8 : rep < 0 ? Math.min(1.5, plates) : plates; if (rep < 0 && s.rep < 12) rep *= .4; rep += more.rep;
   why.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
-  return { sat, paid: Math.max(0, round2(paid * plates + side.pay)), tip, plates, rep: round2(rep), why: why.slice(0, 3), right, season, info, cuts: more.cuts || 0, plate1: town.plate || 0 };
+  return { sat, slip: bad || slip ? 1 : 0, paid: Math.max(0, round2(paid * plates + side.pay)), tip, plates, rep: round2(rep), why: why.slice(0, 3), right, season, info, cuts: more.cuts || 0, plate1: town.plate || 0 };
 }
 
 function regularsToday(s, r) {
@@ -414,7 +414,7 @@ function closeDay(s, log, off, r = rng(s.seed + s.day * 101)) {
   const tipsOut = [], lost = log.filter(g => g.lost && !g.balk).length, balk = log.filter(g => g.balk).length;
   if (balk) tipsOut.push(`${balk} part${balk > 1 ? 'ies' : 'y'} read the menu and left. The prices were more than they had.`);
   if (lost) tipsOut.push(`${lost} order${lost > 1 ? 's' : ''} went unserved. Start the slowest pan first, or add a burner.`);
-  const wrong = served.filter(g => !g.right).length; if (wrong) tipsOut.push(`${wrong} wrong order${wrong > 1 ? 's' : ''}. Tap “Say that again?” when a guest is vague.`);
+  const wrong = served.filter(g => !g.right).length; if (wrong) tipsOut.push(`${wrong === 1 ? 'One guest' : `${wrong} guests`} got a different dish from the one they wanted. Tap “Say that again?” and they will say it plainly.`); const slips = served.filter(g => g.slip).length; if (slips) tipsOut.push(`${slips === 1 ? 'One plate' : `${slips} plates`} had something in it the guest asked you to leave out. Before you cook, tap a food to take it off.`);
   if (served.length) {
     const worst = Object.keys(D.STATIONS).map(k => [k, avg(k)]).sort((a, b) => a[1] - b[1])[0];
     if (worst[1] < 80) tipsOut.push(`${D.STATIONS[worst[0]]} was your weakest station, at ${Math.round(worst[1])} out of 100.`);

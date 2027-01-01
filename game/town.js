@@ -189,9 +189,11 @@ function rivalNight(s, area, r) {
     if (!b.ad) add('ad', { ad: .7 }, 3, 28, lean.ad, () => r() < .4 && [`${b.n} has flyers on every pole.`, 1]);
     const want = b.st === 'copy' && lead ? lead.tr[0]   : pick([...loves, ...t.wants], r); if (want && !b.tr.includes(want)) add('menu', { tr: [b.tr[0], want] }, 8, 30, b.st === 'copy' ? 1.8 : 1, () => [`${b.n} started serving ${D.TRAITS[want][0].replace(/^something /, 'food that is ').replace('food that is with', 'food with').replace('food that is off', 'food off').replace('food that is from', 'food from').replace('food that is simmered', 'food simmered')}.`, 2]);
     if (b.lv < 2 && g > capOf(b) * .92) add('grow', { lv: b.lv + 1 }, 30, 420, 1, () => [`${b.n} is building an extension.`, 2]);
-    const best = moves.sort((a, c) => c.v - a.v)[0]; if (best && best.v > 4) { Object.assign(b, best.c); b.cash = r2(b.cash - best.cost); const n = best.done?.(); if (n) news.push(n); }
+    const best = moves.sort((a, c) => c.v - a.v)[0]; if (best && best.v > 4) { Object.assign(b, best.c); b.cash = r2(b.cash - best.cost); const n = best.done?.(); if (n) news.push(best.id === 'menu' ? [...n, best.c.tr[1], b.n] : n); }
   });
-  return news.sort((a, b) => b[1] - a[1]).slice(0, 3).map(n => n[0]);
+  // several places following the same fashion is one piece of news
+  const told = []; for (const n of news) { const same = n[2] && told.find(t => t[2] === n[2]); if (same) same[4] = (same[4] || 1) + 1; else told.push([...n]); }
+  return told.sort((a, b) => b[1] - a[1]).slice(0, 3).map(n => n[4] ? n[0].replace(`${n[3]} started`, `${n[3]} and ${n[4] - 1 > 1 ? `${n[4] - 1} other places` : 'one other place'} started`) : n[0]);
 }
 const worth = (s, area, k) => { const b = town(s, area).lots[k]; if (!b || !['open', 'sale'].includes(b.s)) return 0; return Math.round((420 + b.r * 9 + Math.max(0, b.pr) * 16 + b.lv * 260 + (s.chapter || 0) * 120) * (E().spot(s, area).price || 1) * (b.s === 'sale' ? .62 : 1) / 10) * 10; };
 const lotRent = 450;
