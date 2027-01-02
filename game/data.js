@@ -282,5 +282,7 @@ const PERSONAS = {
 };
 const STATIONS = { prep: 'Cutting', cook: 'Cooking', season: 'Seasoning', plate: 'Plating' };
 
+// real numbers, not moods: taste.js counts the calories, the protein and how soft it eats
+Object.assign(TRAITS, { light: ['something light', ['I have to dance later. Nothing heavy.', 'It is too hot for a real dinner.', 'I had a big lunch and I regret all of it.', 'Something that will not follow me home.', 'I want to feel like I could run after. I will not run.', 'Feed me, but leave room for the evening.']], filling: ['something filling', ['I have not eaten since yesterday.', 'I worked a double. Load the plate.', 'Something that will hold me until tomorrow.', 'I want to loosen my belt and mean it.', 'My teenager is paying me back later. Feed him like three people.', 'If I can still see the plate, it needs more.']], creamy: ['something creamy', ['Something soft. I had teeth out on Monday.', 'I want it to go down like a lullaby.', 'Silky. I want silky.', 'Something I could eat with my eyes closed.', 'I want to scrape the bowl with the spoon.', 'Smooth, please. The day had enough edges.']] });
 globalThis.DATA = { ING, METHODS, KINDS, TASTES, VESSELS, SHAPES, CUISINES, STARTERS, TRAITS, AVOID, SALT, REGULARS, UPGRADES, DECOR, PATTERNS, FLOORS, MUSIC, STAFF_NAMES, PERSONAS, STATIONS, CITIES, REGIONS };
 })();

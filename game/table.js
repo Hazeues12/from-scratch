@@ -31,8 +31,12 @@ const AFTER = { lunch: .5, tired: 1.5, regular: 1.6, cozy: 2, chat: 2.6, sent: 0
 // The bill after the plate: [what, name, money you keep]. A dessert on your own menu sells better than something from a jar.
 function bill(s, g, stay, sat, plates = 1) {
   if (!stay?.in || sat < 55) return []; const own = s.owned || [], keen = (AFTER[stay.manner] || 0) / 2.6 * (.55 + (sat - 55) / 100) * houseOf(s)[2], r = k => luck((g.seed || 7) + s.day * 3 + k * 17), n = 1 + (plates - 1) * .7, seat = g.spot && g.spot !== 'stool' && globalThis.LIFE?.hasSpot(s, g.spot) ? 1.2 : 1, out = [], q = v => Math.round(v * n * seat * 4) / 4;
-  if (!keen) return out; const pours = globalThis.BRAND?.taps(s, s) || [], sweet = ENGINE.menuRecipes(s).find(d => ENGINE.analyse(d, s.custom).traits.includes('sweet')), cased = own.includes('dessertcase'), bar = own.includes('espresso');
-  if (r(1) < .2 + .55 * keen) out.push(['drink', pours.length ? pours[Math.floor(r(4) * pours.length)].name : 'Iced tea', q(1.5)]);
+  if (!keen) return out; const pours = globalThis.BRAND?.taps(s, s) || [], waits = ENGINE.worker(s, 'server'), suits = d => stay.dish ? FLAVOR.pair(BRAND.drink(s, d.id), stay.dish, s.custom) : [0, ''], sweet = ENGINE.menuRecipes(s).find(d => ENGINE.analyse(d, s.custom).traits.includes('sweet')), cased = own.includes('dessertcase'), bar = own.includes('espresso');
+  if (r(1) < .2 + .55 * keen) {
+    // somebody who waits tables suggests the glass that suits the plate. Left alone, people guess
+    let d = pours.length ? pours[Math.floor(r(4) * pours.length)] : null; if (d && waits) d = [...pours].sort((a, b) => suits(b)[0] - suits(a)[0])[0]; const fit = d ? suits(d) : [0, ''];
+    out.push(['drink', d ? d.name : 'Iced tea', q(fit[0] > 0 ? 2.5 : fit[0] < 0 ? 1 : 1.5), fit[1]]);
+  }
   if (r(2) < .1 + .55 * keen + (cased ? .15 : 0)) out.push(['sweet', sweet ? sweet.name : 'Cookies from the jar', q((sweet ? Math.max(2.25, Math.min(4, (ENGINE.priceAt(s, sweet) || 0) * .32)) : 1.5) * (cased ? 1.5 : 1))]);
   if (r(3) < .15 + .45 * keen + (bar ? .2 : 0)) out.push(['coffee', bar ? 'Espresso' : 'Coffee', q(bar ? 2.5 : 1.25)]); return out;
 }
