@@ -68,6 +68,7 @@ function pan(p) {
   if (p.core > p.hi) return 'Take it off now. Every second more makes it worse.';
   if (p.w.stick && p.stick > .75) return p.m === 'S' ? 'Stir it now, before the bottom catches.' : 'Shake the basket now.';
   if (!b) return raw ? 'Let it go, and stir when the bottom needs it. Take it off when the inside turns green.' : 'It is done. Take it off.';
+  if (!raw && top > dark) return 'It is getting dark and the inside is done. Take it off now.'; // never say green when a side is past golden
   if (p.w.both) return raw ? p.heat < 2 && p.grease > .03 ? 'The oil is too cool. Turn it up.' : top > dark - .15 ? p.heat ? 'Brown enough. Turn it down while the inside finishes.' : 'Good. Wait for the inside.' : 'Keep it going until the crust and the inside are both green.' : least < gold ? p.heat < 2 ? 'Done inside, but still pale. Turn it up for a moment.' : 'A few more seconds for the color.' : 'Both are green. Take it off.';
   if (!raw && least >= gold) return 'Everything is green. Take it off now.';
   if (under >= gold && over < gold) return p.w.flip ? 'That side is golden. Flip it.' : 'That side is golden. Turn it.';
