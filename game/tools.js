@@ -19,6 +19,12 @@ const TOOL = {
   tongs() { const g = new T.Group(), arms = [-1, 1].map(s => { const M = B(); M.b(STEEL, .016, .05, .6, 0, 0, .3).s(STEEL, .02, .045, .05, 0, 0, 0); const o = done(M); o.position.set(s * .11, .02, 0); o.rotation.set(-.42, -s * .17, 0); g.add(o); return o; }), h = hand(1); h.position.set(0, .24, .52); g.add(h); g.userData.arms = arms; return g; },
   spoon() { const M = B(); M.s(WOOD, .062, .022, .085, 0, 0, 0).c(lt(WOOD, .1), .018, .62, 0, .29, .1, .32); return add(done(M)); },
   basket() { const M = B(); for (let k = 0; k < 3; k++) M.t(STEEL, .27 - k * .012, .009, 6.3, 0, .13 - k * .055, 0, PI / 2); for (let k = 0; k < 12; k++) { const a = k * PI / 6; M.c(STEEL, .007, .14, Math.cos(a) * .262, .07, Math.sin(a) * .262); } for (let k = -2; k < 3; k++) M.b(STEEL, .008, .008, .5 - Math.abs(k) * .06, k * .09, .005, 0).b(STEEL, .5 - Math.abs(k) * .06, .008, .008, 0, .005, k * .09); M.c(STEEL, .014, .3, 0, .19, .4, PI / 2 - .25).c(INK, .028, .22, 0, .25, .62, PI / 2 - .25); return add(done(M, { metalness: .4 })); },
+  ladle() { const M = B(); M.h(STEEL, .1, .08, .1, 0, 0, 0, PI).c(STEEL, .014, .56, 0, .26, .1, .32); const o = done(M); o.material.side = T.DoubleSide; return add(o); },
+  spider() { const M = B(); M.t(STEEL, .17, .012, 6.3, 0, 0, 0, PI / 2); for (let k = -3; k < 4; k++) M.b(STEEL, .32 - Math.abs(k) * .03, .008, .008, 0, -.02, k * .045).b(STEEL, .008, .008, .32 - Math.abs(k) * .03, k * .045, -.02, 0); M.c(WOOD, .018, .5, 0, .12, .38, PI / 2 - .3); return add(done(M)); },
+  whisk() { const M = B(); for (let k = 0; k < 6; k++) M.t(STEEL, .065, .006, 6.3, 0, .05, 0, 0, k * PI / 6); M.c(STEEL, .018, .42, 0, .3, .05, .16); return add(done(M)); },
+  press() { const M = B(); M.b('#38303c', .34, .035, .3, 0, 0, 0).t('#38303c', .09, .02, PI, 0, .02, 0); return add(done(M)); },
+  brush() { const M = B(); M.c(WOOD, .018, .36, 0, .2, .14, .5).b(STEEL, .1, .05, .04, 0, .02, 0); for (let k = 0; k < 5; k++) M.b('#f2dfb0', .016, .07, .03, -.04 + k * .02, -.04, 0); return add(done(M)); },
+  mill() { const M = B(); M.f('#6a3a22', .05, .065, .24, 0, .12, 0).s('#6a3a22', .055, .05, .055, 0, .28, 0).s(STEEL, .016, .016, .016, 0, .335, 0); return add(done(M)); },
   lid() { const M = B(); M.h('#e6c487', .37, .16, .37, 0, 0, 0).t('#b97c34', .37, .02, 6.3, 0, .01, 0, PI / 2).s('#b97c34', .045, .045, .045, 0, .19, 0); const m = done(M); m.material.transparent = true; m.material.opacity = .5; m.castShadow = false; return add(m); },
 };
 // something to finish the dish with, held over the bowl

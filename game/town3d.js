@@ -156,7 +156,7 @@ function animate(o, t, dt, calm) {
   else if (u.pose === 'eat' && u.eat) { y += u.eat.stand ? 0 : .13; hx = eating(u, t, dt, to, calm); y += u.eat.hop || 0; const x = u.eat.now; if (G && !calm && x && !x.up && !x.dip) { hx = GEST[G](q, to, la, ra, u); if (!u.eat.done) to(ra, -.82, -.16); } }
   else if (u.pose === 'sit' || u.pose === 'eat') { to(ll, -1.45, -.08); to(rl, -1.45, .08); to(la, -.8, .15); to(ra, -.75, -.1); hx = .12; y += .13; if (G && !calm) hx = GEST[G](q, to, la, ra, u); }
   else if (u.pose === 'work') { to(la, -1.05 + S(q * 5) * .14, .28); to(ra, -1.05 + S(q * 5 + 2) * .22, -.28); to(ll, 0); to(rl, 0); hx = .14; }
-  else if (LABOR.POSE[u.pose]) { u.sway = 0; to(ll, 0, -.05); to(rl, 0, .05); hx = LABOR.POSE[u.pose](u, calm ? 0 : q, to, u.arms); if (!calm) o.rotation.z += (u.sway - o.rotation.z) * k; }
+  else if (LABOR.POSE[u.pose]) { u.sway = 0; if (u.seated) { to(ll, -1.45, -.08); to(rl, -1.45, .08); y += .13; } else { to(ll, 0, -.05); to(rl, 0, .05); } hx = LABOR.POSE[u.pose](u, calm ? 0 : q, to, u.arms); if (!calm) o.rotation.z += (u.sway - o.rotation.z) * k; }
   else if (u.pose === 'cheer') { to(la, -2.7 + S(q * 11) * .25, .3); to(ra, -2.7 - S(q * 11) * .25, -.3); y += Math.abs(S(q * 7)) * .12; to(ll, 0); to(rl, 0); }
   else if (u.pose === 'angry') { to(la, -.5, .75); to(ra, -.5, -.75); to(ll, 0); to(rl, Math.max(0, S(q * 9)) * -.25); }
   else if (u.pose === 'wave') { to(la, 0, -.08); to(ra, -2.6, .35 + S(q * 9) * .35); to(ll, 0); to(rl, 0); }
